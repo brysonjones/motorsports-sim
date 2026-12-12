@@ -2,7 +2,7 @@ export const modelNotes=[
   'Treats the car as one mass with a shared grip limit. Ignores load transfer and steering.',
   'Splits grip between two axles. Adds steering, braking balance and front-to-rear load transfer.',
   'Tracks four wheel loads. Adds lateral weight transfer, roll stiffness, camber, toe and ride height.',
-  'Adds speed-dependent downforce, wing drag, aero balance and a static floor-height effect.',
+  'Adds downforce, drag and aero balance. The optional aero map responds to ride height, roll and cornering.',
   'Adds body and wheel motion over time, damping, bump stops and delayed tire response. The path is still prescribed.'
 ];
 

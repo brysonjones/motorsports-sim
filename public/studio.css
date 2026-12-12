@@ -495,3 +495,30 @@ body:has(dialog[open]) {overflow:hidden}
 #lapChecks {font-size:12px;line-height:1.6}
 #lapChecks summary {cursor:pointer}
 #lapChecks a {font-size:11px;text-underline-offset:3px}
+#aeroMode {display:flex;border:1px solid var(--ink);margin-bottom:10px}
+#aeroMode button {flex:1;font-size:12px;min-height:32px}
+#aeroMode button[aria-pressed=true] {background:var(--ink);color:var(--paper)}
+#aeroMode button:focus-visible {outline-color:var(--ink)}
+#aeroData {display:grid;grid-template-columns:1fr 1fr;gap:5%;font-size:12px}
+#aeroData .plotTitle {margin-bottom:4px}
+.mapFrame {display:flex;align-items:center;gap:8px}
+.mapFrame>span {writing-mode:vertical-rl;transform:rotate(180deg);font-size:10px}
+.mapField {position:relative;flex:1;height:126px;background:var(--paper);border:1px solid var(--line)}
+#floorGrid {width:100%;height:100%;display:block}
+#aeroDot {position:absolute;transform:translate(-50%,50%);width:13px;height:13px;background:var(--accent);border:2px solid white;box-shadow:0 0 0 1px #101622;border-radius:50%}
+#aeroForces>div {display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:4px 0;gap:6px}
+#aeroForces b {white-space:nowrap}
+@media(max-width:1100px){
+  #aeroData,#aeroData .plotTitle {font-size:10px}
+  #aeroData {gap:3%}
+}
+@media(max-width:580px){
+  #aeroData {grid-template-columns:1fr;gap:6px}
+  #aeroData,#aeroData .plotTitle {font-size:12px}
+}
+@media(min-width:961px) and (min-height:650px){
+  .design .analysis:has(#aeroData:not([hidden])) {gap:6px;padding-block:12px}
+  .design .analysis:has(#aeroData:not([hidden])) #visual {min-height:165px;max-height:32vh}
+  .design .analysis:has(#aeroData:not([hidden])) #trace {height:55px}
+  .design .analysis:has(#aeroData:not([hidden])) #insight {padding-block:5px}
+}

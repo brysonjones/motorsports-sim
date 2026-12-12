@@ -9,7 +9,7 @@ The revised planner smooths signed heading changes, preserves segment lengths an
 Run from the repository root with Node 20 or later.
 
 - `npm test` runs the analytic, negative, regression, convergence and application tests.
-- `npm run validate` also runs **240 default laps** across 24 tracks, five levels and both route modes. The command exits unsuccessfully if a lap fails any check.
+- `npm run validate` also runs **336 laps** across 24 tracks and both route modes. That includes 240 with Basic across five levels and 96 with [Aero map](aero.md) across both aero-capable levels. The command exits unsuccessfully if a lap fails any check.
 - `node tools/validate.mjs --json > validation.json` writes per-lap results. Speeds use km/h, radii and corridor margins use m, steering uses degrees and rate uses degrees per second. The clearance field uses mm. Force mismatches are ratios and lateral error is in g.
 
 ### Test progression
@@ -32,9 +32,10 @@ The [independent audit](../tools/audit.mjs) reconstructs XY positions from the c
 - **Steering** uses the larger absolute value of the geometric proxy atan(wheelbase × curvature) and the model's steering estimate. Peak angle is limited to 23° and peak rate to 90°/s, including the lap seam. This is an assumed high-lock steering package and rate budget. Even the point mass gets a geometric feasibility check. Individual Ackermann wheel angles, steering effort and linkage interference are outside this model.
 - **Power and loads** require finite positive motion, nonnegative wheel loads, combined longitudinal and lateral reserve, propulsion power within engine and ERS limits and a lap within the energy budget.
 - **Transient** additionally rejects tire demand above 100%, negative front or rear axle ride height or excessive force mismatch. The latter is the magnitude of the difference between summed tire forces and required longitudinal and lateral forces divided by weight plus downforce. Limits are 1% RMS over stations and 10% peak. These are engineering tolerances. A failure indicates that the prescribed trajectory is not tracking well enough to score.
+- **Aero map** requires nonnegative axle heights, drag and axle downforce. In Transient the larger of the two axle height discrepancies at each station must stay within 5 mm peak and 0.5 mm RMS across the lap. The independent audit also checks the drag components and downforce totals.
 - **Offline checks** include a 0.05 g lateral discrepancy limit, 1.55 m minimum car-center setback and nonnegative sampled body margin. They are independent of the selection logic. The full matrix audits the default car. Arbitrary manual configurations receive the runtime checks.
 
-## Monaco results and interpretation
+## Monaco results with Basic aero
 
 | Stations | Optimized transient time | Minimum speed | Peak steering demand |
 | ---: | ---: | ---: | ---: |
@@ -50,4 +51,6 @@ The 720-station lap is 1.25 s quicker than the finest run. Treat small predicted
 
 ## Default calendar audit
 
-All 240 default runs passed on the 720-station mesh. The smallest sampled body margin was 0.44 m at Yas Marina. The smallest axle ride height was 2.02 mm on Mexico City's centerline. The maximum lateral discrepancy was 0.0234 g. For the transient runs, the largest RMS tire-force mismatch was 0.131% and the largest individual mismatch was 0.781%. These values apply to this revision and the default setup only.
+All 240 Basic runs passed on the 720-station mesh. The smallest sampled body margin was 0.44 m at Yas Marina. The smallest axle ride height was 2.02 mm on Mexico City's centerline. The maximum lateral discrepancy was 0.0234 g. For the transient runs, the largest RMS tire-force mismatch was 0.131% and the largest individual mismatch was 0.781%. These values apply to this revision and the default setup only.
+
+All 96 additional Aero map runs passed. Across the 48 mapped transient laps the largest RMS height discrepancy was 0.216 mm and the peak was 3.45 mm.

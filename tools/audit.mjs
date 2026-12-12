@@ -26,6 +26,12 @@ export function audit(t,r,c,level){
     energy+=z.dc*ds/z.v/1000;
     distance+=ds;
     const normal=m*9.80665+z.down;
+    if(c.mapped&&level>=3){
+      require(Math.abs(z.down-z.floorLoad-z.wingLoad)<1e-6,'floor and wing sum');
+      require(Math.abs(z.downF-z.aeroBalance*z.down/100)<1e-6,'front share');
+      require(Math.abs(z.aeroDrag-z.bodyDrag-z.coolingDrag-z.profileDrag-z.inducedDrag-z.flowDrag)<1e-6,'drag sum');
+      require(z.down>=0&&z.aeroDrag>=0&&z.downF>=0&&z.downF<=z.down,'aero signs');
+    }
     if(level<4)require(Math.abs(z.fl+z.fr+z.rl+z.rr-normal)<1e-5,'vertical balance');
     else for(const id of ['fl','fr','rl','rr']){
       const load=z[id],scale=id[0]==='f'?z.frontScale:z.rearScale;

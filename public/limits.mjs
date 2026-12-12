@@ -7,6 +7,8 @@ export function checkLap(lap,c){
   const geometric=z=>Math.atan(L*z.ay/(z.v*z.v));
   let lock=0,rate=0,clearance=Infinity,peakMismatch=0,sumSquared=0;
   const transient=lap.peakDemand!==undefined;
+  let mapPeak=0,mapSquared=0;
+  const mapped=samples[0]?.aeroFront!==undefined;
   for(let i=0;i<samples.length;i++){
     const z=samples[i],next=samples[(i+1)%samples.length];
     const dt=lap.time[i+1]-lap.time[i];
@@ -17,6 +19,14 @@ export function checkLap(lap,c){
     if(!(dt>0&&z.v>0&&Number.isFinite(force+z.v+z.ay+z.steer)))errors.add('Invalid motion');
     if(!(z.lateral>=-.001&&force<=z.drive+.001&&-force<=z.brake+.001))errors.add('Force envelope');
     if(!(Math.min(z.fl,z.fr,z.rl,z.rr)>=-1e-6))errors.add('Wheel load');
+    if(mapped){
+      if(!(z.aeroFront>=0&&z.aeroRear>=0))errors.add('Aero clearance');
+      if(!(z.downF>=0&&z.downF<=z.down&&z.aeroDrag>=0))errors.add('Aero load');
+      if(transient){
+        mapPeak=Math.max(mapPeak,z.mapError);
+        mapSquared+=z.mapError*z.mapError;
+      }
+    }
     if(transient){
       const f=c.front/100;
       clearance=Math.min(clearance,c.rideF-z.heave*1000+z.pitch*c.wheelbase*(1-f),
@@ -37,7 +47,10 @@ export function checkLap(lap,c){
   const rms=Math.sqrt(sumSquared/samples.length);
   if(transient&&!(clearance>=0))errors.add('Ride height');
   if(transient&&!(rms<=.01&&peakMismatch<=.10))errors.add('Tire force tracking');
+  const mapRms=Math.sqrt(mapSquared/samples.length);
+  if(mapped&&transient&&!(mapPeak<=5&&mapRms<=.5))errors.add('Aero convergence');
   lap.checks={lock,rate,errors:[...errors]};
+  if(mapped&&transient)Object.assign(lap.checks,{mapPeak,mapRms});
   if(transient)Object.assign(lap.checks,{clearance,rms,peakMismatch});
   lap.valid=!errors.size;
   return lap;

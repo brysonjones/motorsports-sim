@@ -84,7 +84,7 @@ export function seasonPanel(calendar,widths,store,options,apply,save){
     if(!worker){
       reset();ready();
       const {level,keys,fast}=options();
-      $('seasonModel').textContent=models[level]+' · '+(fast?'Optimized lines':'Centerlines')+' · '+keys.length+' setup variables';
+      $('seasonModel').textContent=models[level]+(book.base.mapped&&level>=3?' · Aero map':'')+' · '+(fast?'Optimized lines':'Centerlines')+' · '+keys.length+' setup variables';
       const prior=book.study;
       $('seasonReport').textContent=keys.length?'One timed lap at each of 24 circuits.':'No adjustable inputs selected. Choose a higher model or check setup values.';
       if(prior&&prior.level===level&&prior.fast===fast&&prior.keys.join()===keys.join())render(prior);

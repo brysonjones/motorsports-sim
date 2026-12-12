@@ -1,3 +1,4 @@
+import {aeroMap} from './aero.mjs';
 import {checkLap} from './limits.mjs';
 import {transient} from './dynamics.mjs';
 import {selectPath} from './lines.mjs';
@@ -11,7 +12,8 @@ export const defaults=Object.freeze({
   springF:185, springR:155, barF:60, barR:35,
   grip:1.84, sensitivity:.12, bias:58,
   efficiency:49, boost:270, energy:4, gearing:355,
-  wing:18, balance:43, floor:3.4, drag:.82
+  wing:18, balance:43, floor:3.4, drag:.82,
+  mapped:0,wingEfficiency:1,floorShift:0,yawLoss:4,cooling:.03
 });
 export const minimum=726+46; // Placeholder nominal tire set, docs/engine.md
 export function screen(c) {
@@ -99,14 +101,18 @@ export function vehicle(c,level) {
   const scrub=level>=2?65*(c.toeF**2+c.toeR**2-.0208):0;
   const cd=c.drag+(level>=3?.00092*c.wing**2:0);
   const aeroF=c.balance/100;
+  const map=level>=3&&c.mapped?aeroMap(c):null;
   const mu=c.grip, exp=c.sensitivity;
   const cap=z=>mu*z*Math.pow(Math.max(z,200)/2000,-exp);
-  function forces(v,k,ax=0,effects,i) {
-    const q=.5*1.2*v*v, down=q*cl, drag=q*cd+.014*m*g+scrub+(effects?effects.loss[i]*v*v:0);
-    const ay=v*v*k, fy=m*ay;
+  function forces(v,k,ax=0,effects,i,record=false) {
+    const q=.5*1.2*v*v,ay=v*v*k,fy=m*ay;
     const shift=level?m*ax*h/L:0;
-    const F=m*g*f+down*aeroF-shift, R=m*g+down-F;
     const elastic=level>=2?fy*(h-rollAxis):0;
+    const air=map?(effects?.air?.[i]??map.steady(q,k,shift,elastic/(kf+kr))):null;
+    const down=q*(air?.cl??cl),aeroDrag=q*(air?.cd??cd);
+    const drag=aeroDrag+.014*m*g+scrub+(effects?effects.loss[i]*v*v:0);
+    const downF=down*(air?.balance??aeroF);
+    const F=m*g*f+downF-shift,R=m*g+down-F;
     const df=level>=2?clamp((fy*f*.045+elastic*kf/(kf+kr))/t,-F/2,F/2):0;
     const dr=level>=2?clamp((fy*(1-f)*.075+elastic*kr/(kf+kr))/t,-R/2,R/2):0;
     const fl=F/2+df,fr=F/2-df,rl=R/2+dr,rr=R/2-dr;
@@ -122,8 +128,15 @@ export function vehicle(c,level) {
     const brake=level?Math.min(xf/(c.bias/100),xr/(1-c.bias/100)):xf+xr;
     const drive=level?xr:xf+xr;
     const steer=level?Math.atan(k*L)+yf/(22*F)-yr/(24*R):0;
-    return {fl,fr,rl,rr,frontScale,rearScale,ay,steer,roll:elastic/(kf+kr),pitch:level>=2?shift*(1/c.springF+1/c.springR)/2000/L:0,
-      lateral,brake,drive,down,drag};
+    const z={fl,fr,rl,rr,frontScale,rearScale,ay,steer,roll:elastic/(kf+kr),pitch:level>=2?shift*(1/c.springF+1/c.springR)/2000/L:0,
+      lateral,brake,drive,down,drag,downF,aeroDrag};
+    if(record&&air){
+      z.aeroFront=air.front;z.aeroRear=air.rear;z.flowYaw=air.yaw;
+      z.aeroBalance=100*air.balance;z.floorLoad=q*air.floorArea;z.wingLoad=q*air.wingArea;
+      z.inducedDrag=q*air.induced;z.profileDrag=q*air.profile;z.flowDrag=q*air.flow;
+      z.bodyDrag=q*c.drag;z.coolingDrag=q*c.cooling;
+    }
+    return z;
   }
   return {forces,cl,cd,kf,kr};
 }
@@ -145,7 +158,7 @@ export function simulate(track,c=defaults,level=3) {
   if(level!==4)return track.paths?selectPath(track,solve):solve(track);
   function refine(t,seed){
     let result=seed,prior;
-    for(let pass=0;pass<4;pass++){
+    for(let pass=0;pass<(c.mapped?6:4);pass++){
       const effects=transient(result,c);
       // Conservative spatial regularization. A shortfall in adjacent cells
       // can only lower available grip. Do not average away a local minimum.
@@ -252,7 +265,7 @@ function fixedLap(track,c,level,effects){
   for(let i=0;i<n;i++){
     const a=v[i],b=v[(i+1)%n],dt=2*distance(i)/(a+b),ax=(b-a)/dt;
     time[i+1]=time[i]+dt;
-    const z=forces(a,K[i],ax,effects,i);
+    const z=forces(a,K[i],ax,effects,i,true);
     const motor=power(c,a,eligible[i]?budget:0);
     const use=Math.min(motor.dc,Math.max(0,((ax*c.mass+z.drag)*a/950-motor.ice)/.94));
     samples.push({...z,s:i*ds,travel,offset:track.offset?.[i]??0,time:time[i],v:a,ax,gear:motor.gear,rpm:motor.rpm,dc:use,energy});

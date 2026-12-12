@@ -1,3 +1,4 @@
+import {aeroPanel} from './aero-panel.mjs';
 import {lockDegrees,rateDegrees} from './limits.mjs';
 import {seasonPanel} from './calendar-ui.mjs';
 import {explanations,coverage} from './help.mjs';
@@ -19,6 +20,8 @@ export function garage(route,update,seek,store,calendar,widths) {
     $('restore').textContent=on?'Reset design':'Reset setup';
     update(on?{...book.base}:store.get());
   };
+  $('mappedAero').title=explanations.mapped;
+  $('basicAero').title='Use fixed aerodynamic areas for this setup and constant front balance.';
   $('editBase').onclick=()=>showMode(true);
   $('editTrack').onclick=()=>showMode(false);
   let config,level,result,system='Chassis',worker,study,preview=false,seed,base;
@@ -55,6 +58,20 @@ export function garage(route,update,seek,store,calendar,widths) {
   }
   const paramsURL=new URL(location.href).searchParams;
   if(paramsURL.get('model')==='transient')system=paramsURL.get('system')==='tires'?'Tires & brakes':'Suspension';
+  if(paramsURL.get('system')==='aero')system='Aero';
+  const chart=aeroPanel();
+  const setAero=mapped=>{
+    if(book.base.mapped===mapped)return;
+    clear();store.store({...book.base,mapped},true);
+    if(location.protocol!=='file:'){
+      const u=new URL(location.href);
+      u.searchParams.set('aero',mapped?'map':'basic');
+      history.replaceState(null,'',u);
+    }
+    update(design?{...book.base}:store.get());
+  };
+  $('basicAero').onclick=()=>setAero(0);
+  $('mappedAero').onclick=()=>setAero(1);
   const wheels=['fl','fr','rl','rr'];
   const cells=wheels.map(id=>{
     const tr=document.createElement('tr');
@@ -157,9 +174,18 @@ export function garage(route,update,seek,store,calendar,widths) {
   document.addEventListener('keydown',e=>{if(e.key==='Escape')dismissHelp()});
   window.addEventListener('resize',dismissHelp);
   document.addEventListener('scroll',dismissHelp,{passive:true,capture:true});
+  function aeroView(){
+    const active=system==='Aero'&&level>=3;
+    $('aeroMode').hidden=!active;
+    $('basicAero').setAttribute('aria-pressed',!config.mapped);
+    $('mappedAero').setAttribute('aria-pressed',!!config.mapped);
+    $('cornerData').hidden=level!==4||(active&&!!config.mapped);
+    chart.update(config,active&&!!config.mapped);
+  }
   function panel(){
     dismissHelp();
-    const [included,excluded]=coverage(system,level);
+    aeroView();
+    const [included,excluded]=coverage(system,level,config.mapped);
     $('included').textContent=included;
     $('excluded').textContent=excluded;
     for(const b of $('systems').children)b.setAttribute('aria-pressed',b.textContent===system);
@@ -168,6 +194,7 @@ export function garage(route,update,seek,store,calendar,widths) {
 
     for(const [k,[label,unit,,,step,required,variable]] of Object.entries(systems[system])){
       if(required===4 && level<4)continue;
+      if(k==='mapped'||(['floorShift','wingEfficiency','cooling','yawLoss'].includes(k)&&(!c.mapped||level<3)))continue;
       const [min,max]=bounds(k,design?null:book.base);
       const shared=!adjustments[k];
       const available=level>=required&&(design||!shared);
@@ -218,7 +245,7 @@ export function garage(route,update,seek,store,calendar,widths) {
     if(l===4 && level!==undefined && level!==4 && system==='Chassis')system='Suspension';
     config=c;level=l;result=r;
     average=r.samples.reduce((total,z)=>total+(l===4?z.heave*1000:z.down/(2*(c.springF+c.springR))),0)/r.samples.length;
-    $('cornerData').hidden=l!==4;
+    aeroView();
     const checks=r.checks;
     $('lapChecks').firstElementChild.textContent=r.valid?'Lap checks · Within modeled limits':'Excluded · '+checks.errors.join(', ');
     const report=[
@@ -228,6 +255,7 @@ export function garage(route,update,seek,store,calendar,widths) {
     if(l===4)report.push('Peak tire demand '+r.peakDemand.toFixed(1)+'%',
       'Minimum axle ride height '+checks.clearance.toFixed(1)+' mm',
       'Tire force mismatch '+(100*checks.rms).toFixed(2)+'% RMS · '+(100*checks.peakMismatch).toFixed(2)+'% peak');
+    if(checks.mapPeak!==undefined)report.push('Aero height mismatch '+checks.mapRms.toFixed(2)+' mm RMS · '+checks.mapPeak.toFixed(2)+' mm peak');
     $('residual').textContent=report.join(' · ');
     $('lineMode').textContent=route.paths?'Optimized line':'Centerline';
     if(rebuild)panel();else status();
@@ -249,9 +277,11 @@ export function garage(route,update,seek,store,calendar,widths) {
       Suspension:[['Body roll',level>=2?deg('roll'):'—'],['Pitch',level>=2?deg('pitch'):'—'],['Front roll share',level>=2?(100*car.kf/(car.kf+car.kr)).toFixed(1)+'%':'—']],
       Alignment:[['Front camber',level>=2?config.camberF+'°':'—'],['Rear camber',level>=2?config.camberR+'°':'—'],['Static rake',level>=2?(config.rideR-config.rideF)+' mm':'—']],
       Engine:[['Engine speed',z('rpm')+' rpm'],['Electric',z('dc')+' kW'],['Lap use',result.energy.toFixed(2)+' MJ']],
-      Aero:[['Downforce',z('down')+' N'],['Aero drag',Math.round(.6*read('v')**2*car.cd)+' N'],['Downforce area',car.cl.toFixed(2)+' m²']],
+      Aero:[['Downforce',z('down')+' N'],['Aero drag',z('aeroDrag')+' N'],level>=3&&config.mapped?
+        ['Front share',read('aeroBalance').toFixed(1)+'%']:['Downforce area',car.cl.toFixed(2)+' m²']],
       'Tires & brakes':[['Front L / R',z('fl')+' / '+z('fr')+' N'],['Rear L / R',z('rl')+' / '+z('rr')+' N'],['Longitudinal',g('ax')]]
     }[system];
+    chart.tick(read);
     if(level===4){
       if(system==='Suspension')values[2]=['Heave',(1000*read('heave')).toFixed(1)+' mm'];
       if(system==='Tires & brakes')values.splice(0,3,['Peak slip angle',Math.max(...wheels.map(id=>Math.abs(read(id+'Alpha')))).toFixed(2)+'°'],['Peak slip ratio',Math.max(...wheels.map(id=>Math.abs(read(id+'Slip')))).toFixed(2)+'%'],['Longitudinal',g('ax')]);
@@ -278,7 +308,7 @@ export function garage(route,update,seek,store,calendar,widths) {
   }
   $('trace').onpointerdown=e=>{$('trace').setPointerCapture(e.pointerId);point(e)};
   $('trace').onpointermove=e=>{if($('trace').hasPointerCapture(e.pointerId))point(e)};
-  $('restore').onclick=()=>{clear();checked.clear();tunable(4).forEach(k=>checked.add(k));book.checked=[...checked];const c=design?{...defaults}:{...book.base};store.store(c,design);update(c)};
+  $('restore').onclick=()=>{clear();checked.clear();tunable(4).forEach(k=>checked.add(k));book.checked=[...checked];const c=design?{...defaults,mapped:book.base.mapped}:{...book.base};store.store(c,design);update(c)};
   $('export').onclick=()=>{
     const cols=Object.keys(result.samples[0]);
     save(route.slug+'-lap.csv',[cols.join(','),...result.samples.map(z=>cols.map(k=>z[k]).join(','))].join('\n'),'text/csv');
@@ -333,8 +363,8 @@ export function garage(route,update,seek,store,calendar,widths) {
     const travel=result.samples[i].travel+(x-i)*((result.samples[i+1]?.travel??result.travel)-result.samples[i].travel);
     const heave=level===4?interp('heave')*1000:interp('down')/(2*(config.springF+config.springR));
     const pitch=interp('pitch'), f=config.front/100;
-    const front=(level>=2?config.rideF:65)-heave+pitch*config.wheelbase*(1-f);
-    const rear=(level>=2?config.rideR:75)-heave-pitch*config.wheelbase*f;
+    const front=level===3&&config.mapped?interp('aeroFront'):(level>=2?config.rideF:65)-heave+pitch*config.wheelbase*(1-f);
+    const rear=level===3&&config.mapped?interp('aeroRear'):(level>=2?config.rideR:75)-heave-pitch*config.wheelbase*f;
     const query=k=>k==='pose'?{front,rear,average,gain,heave,braking:$('driveState').dataset.state==='brake',
       toeF:level>=2?config.toeF:0,toeR:level>=2?config.toeR:0,camberF:level>=2?config.camberF:0,camberR:level>=2?config.camberR:0}:interp(k);
     frame=[config,lap*route.length,query,travel];

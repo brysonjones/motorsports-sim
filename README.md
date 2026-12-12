@@ -4,6 +4,8 @@
 
 An interactive circuit viewer for motorsports simulations. Choose from all 24 rounds of the 2027 calendar, starting at Suzuka. Four quasi-steady simulations and a [transient suspension and tire model](https://motorsports-sim.pages.dev/?view=garage&model=transient) provide a variable-speed lap, including combined tire forces and optional downforce. In the Garage, select a subsystem, adjust a slider and check the values the optimizer may vary. Compare the fastest evaluated setup, then apply or export it. These are illustrative predictions. Read the [engineering plan, sources and 2027 rules coverage](docs/engine.md).
 
+[Garage → Aero](https://motorsports-sim.pages.dev/?view=garage&system=aero&model=transient&aero=map) switches between Basic and an illustrative [aero map](docs/aero.md). Scrub the lap to see how ride height, pitch and roll affect downforce, balance and drag.
+
 ## Season studies
 
 Use [Garage](https://motorsports-sim.pages.dev/?view=garage) to edit the shared **Base design** or adjust the current **Track setup** within [bounded ranges](docs/engine.md#baseline-and-track-setup). [Season](https://motorsports-sim.pages.dev/?view=season) searches one setup per circuit, holding that design fixed. Review the time and edits for each venue before applying the set in this tab. Expand **Scoring & track weights** to rescore the study, or export the results. See [how objectives and weights affect design selection](docs/objectives.md).
@@ -12,7 +14,7 @@ Use [Garage](https://motorsports-sim.pages.dev/?view=garage) to edit the shared 
 
 ## Vehicle validation
 
-[Inspect the Monaco hairpin](https://motorsports-sim.pages.dev/?track=monaco&model=transient&at=364). Expand **Lap checks** in Garage for steering, grip, ride height and tire-force tracking. See the [test progression and results](docs/validation.md). Run `npm run validate` for all tests and the 240-lap calendar audit.
+[Inspect the Monaco hairpin](https://motorsports-sim.pages.dev/?track=monaco&model=transient&at=364). Expand **Lap checks** in Garage for steering, grip, ride height and tire-force tracking. See the [test progression and results](docs/validation.md). Run `npm run validate` for all tests and the 336-lap calendar audit.
 
 ## Run locally
 

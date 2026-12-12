@@ -145,6 +145,10 @@ function run(calendar,widths) {
     solve();
   },u=>{play(false);seek(u)});
   const store=bookFor(event.slug);
+  const mapMode=url.searchParams.get('aero');
+  if(['map','basic'].includes(mapMode)&&store.book.base.mapped!==Number(mapMode==='map')){
+    store.store({...store.book.base,mapped:Number(mapMode==='map')},true);
+  }
   let config=store.get(), level=url.searchParams.get('model')==='transient'?4:3, result, elapsed=0;
   const modelId=['point','bicycle','full','aero','transient'];
   const requested=modelId.indexOf(url.searchParams.get('model'));
@@ -155,7 +159,7 @@ function run(calendar,widths) {
   function solve(rebuild=true){
     const keepTime=overlay.duration();
     result=simulate(route,config,level);
-    $('modelType').textContent=level===4?'Model · 7 DOF ride':'Model · steady state';
+    $('modelType').textContent=config.mapped&&level>=3?'Model · aero map':level===4?'Model · 7 DOF ride':'Model · steady state';
     $('modelName').textContent=models[level];
     $('lapTime').textContent=result.valid?clock(result.seconds):'Excluded';
     $('lapTime').title=result.valid?'Open Garage for lap checks':result.checks.errors.join(', ')+' · See Garage';

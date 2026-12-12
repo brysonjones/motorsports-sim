@@ -28,9 +28,14 @@ export const explanations={
   boost:'Maximum electric power the motor can add at once. A higher cap can improve acceleration if enough energy and grip are available.',
   energy:'Electrical energy available for one lap. A larger budget allows more assistance on straights and gentle bends, up to the power cap.',
   gearing:'Speed at maximum engine rpm in eighth gear. Raising it makes all eight gears taller and lowers rpm at a given speed in each gear.',
-  wing:'Wing angle. More angle adds downforce for cornering but also increases drag on the straights.',
-  balance:'Percentage of total downforce carried by the front axle. Increasing it shifts grip toward the front at speed.',
-  floor:'Effective area that sets downforce before the wing contribution. Increasing it adds tire load at speed without a drag penalty in this model.',
+  wing:'Wing angle trades straight-line drag for cornering load. In the map model, extra angle eventually reduces downforce.',
+  mapped:'Choose fixed force areas or a map that responds to ride heights, roll and estimated flow yaw. This choice applies across all circuits.',
+  wingEfficiency:'Relative wing efficiency. A higher value reduces induced drag at a given wing load. It does not change the wing load itself.',
+  floorShift:'Moves the floor response along both height axes. A positive value moves its best operating range to higher clearances.',
+  yawLoss:'Percentage of floor load lost at 5° of estimated flow yaw. The loss scales with yaw squared and is symmetric in left and right turns.',
+  cooling:'Extra drag area from cooling openings. Adds drag at speed. Temperatures and cooling capacity are outside the model.',
+  balance:'Nominal front share of downforce. The map shifts this share as the car pitches, changes ride height or turns.',
+  floor:'Reference floor downforce area. In map mode, floor load varies with both axle heights and adds induced drag.',
   drag:'Effective drag area before the wing contribution. A larger value increases air resistance, especially at high speed.',
   grip:'Baseline grip between the tires and road. Higher values allow harder acceleration, braking and cornering.',
   sensitivity:'How quickly grip per unit of load falls as a tire carries more weight. Higher values penalize uneven tire loading more.',
@@ -38,7 +43,7 @@ export const explanations={
 };
 
 // Each pair describes the selected solver, even when every control in a panel is inactive.
-export function coverage(system,level){
+export function coverage(system,level,mapped=false){
   switch(system){
     case 'Chassis':
       if(level===4)return ['Body heave, pitch and roll evolve over time. The wheels move independently in the vertical direction.','Chassis flex, free yaw and driver steering corrections.'];
@@ -56,6 +61,8 @@ export function coverage(system,level){
       return ['Eight gears, fuel flow limits and electric boost from a one-lap energy budget.','Energy recovery, shift delays and engine temperatures.'];
     case 'Aero':
       if(level<3)return ['Base drag increases with the square of speed.','Wing drag, downforce and aero balance. Switch to Full car + aero to include them.'];
+      if(mapped)return [level===4?'Simulated ride heights, roll and estimated flow yaw change floor load, drag and aero balance.':'Spring compression, roll and estimated flow yaw change floor load, drag and aero balance.',
+        'Measured aero data, wake, crosswind, active wings, side force and unsteady flow.'];
       return ['Speed and wing angle set drag and downforce. Aero balance splits downforce between axles.','Active wings, wind and changes in airflow with ride height.'];
     case 'Tires & brakes':
       if(level===4)return ['Vertical tire compliance, load-sensitive combined slip, force buildup over distance and brake bias.','Wheel spin dynamics, tire wear, temperatures, dynamic camber and brake fade.'];

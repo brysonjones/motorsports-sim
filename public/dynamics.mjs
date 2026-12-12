@@ -1,3 +1,4 @@
+import {aeroMap} from './aero.mjs';
 // Seven vertical degrees of freedom, perturbations about the static ride position.
 // Positive heave is down. Positive roll compresses the left side. Pitch is nose up.
 const g=9.80665;
@@ -18,8 +19,8 @@ export function suspension(c){
   const wheel=four(),speed=four(),travel=four(),velocity=four(),load=four(),acc=four();
   load.set(pre);
   let z=0,dz=0,roll=0,dr=0,pitch=0,dp=0;
-  function step(dt,ax,ay,down){
-    let F=down,M=c.mass*ay*(h-.045*f-.075*(1-f)),P=c.mass*ax*h+down*L*(f-c.balance/100);
+  function step(dt,ax,ay,down,downF=down*c.balance/100){
+    let F=down,M=c.mass*ay*(h-.045*f-.075*(1-f)),P=c.mass*ax*h+L*(down*f-downF);
     for(let j=0;j<4;j++){
       travel[j]=z+roll*y[j]+pitch*x[j]-wheel[j];
       velocity[j]=dz+dr*y[j]+dp*x[j]-speed[j];
@@ -63,8 +64,9 @@ const capacity=(z,c)=>c.grip*z*Math.pow(Math.max(200,z)/2000,-c.sensitivity);
 // previous lap establish the initial state for this flying lap.
 export function transient(lap,c,record=false,maxStep=.002){
   const {samples:a,time}=lap,n=a.length;
-  const car=suspension(c);
+  const car=suspension(c),map=c.mapped?aeroMap(c):null;
   const effects={front:new Float64Array(n),rear:new Float64Array(n),loss:new Float64Array(n)};
+  if(map)effects.air=[];
   const tires=corners.map(()=>({sx:0,sy:0,cx:0,cy:0,tx:0,ty:0}));
   const f=c.front/100;
   let warm=n-1;
@@ -75,7 +77,12 @@ export function transient(lap,c,record=false,maxStep=.002){
     const steps=Math.ceil(dt/maxStep),dx=(p.v+z.v)*dt/2;
     for(let j=0;j<steps;j++){
       const w=(j+.5)/steps;
-      car.step(dt/steps,p.ax+(z.ax-p.ax)*w,p.ay+(z.ay-p.ay)*w,p.down+(z.down-p.down)*w);
+      car.step(dt/steps,p.ax+(z.ax-p.ax)*w,p.ay+(z.ay-p.ay)*w,p.down+(z.down-p.down)*w,p.downF+(z.downF-p.downF)*w);
+    }
+    if(map&&k>=0){
+      const air=map.moving(z.ay/(z.v*z.v),car.heave,car.pitch,car.roll);
+      effects.air[i]=air;
+      if(record)z.mapError=Math.max(Math.abs(z.aeroFront-air.front),Math.abs(z.aeroRear-air.rear));
     }
     const drive=c.mass*z.ax+z.drag;
     const frontX=Math.min(0,drive)*c.bias/100;

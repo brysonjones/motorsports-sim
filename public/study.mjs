@@ -38,7 +38,12 @@ export const systems={
     wing:['Wing incidence','°',4,32,1,3,true],
     balance:['Front downforce','%',37,51,.5,3,true],
     floor:['Base downforce area','m²',2,4.5,.1,3],
-    drag:['Base drag area','m²',.65,1.1,.01,0]
+    drag:['Base drag area','m²',.65,1.1,.01,0],
+    mapped:['Aero map','',0,1,1,3],
+    wingEfficiency:['Wing efficiency','×',.7,1.3,.05,3],
+    floorShift:['Floor map shift','mm',-8,8,1,3],
+    yawLoss:['Floor loss at 5°','%',0,10,.5,3],
+    cooling:['Cooling drag area','m²',0,.12,.005,3]
   },
   'Tires & brakes':{
     grip:['Reference friction','μ',1.35,2.1,.01,0],

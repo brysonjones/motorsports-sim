@@ -120,6 +120,20 @@
           <button id="amplify" aria-pressed="false" title="Double changes in ride height, pitch, roll and steering for inspection only">Motion 1×</button>
         </div>
         <div id="insight"></div>
+        <section id="aeroData" hidden aria-label="Mapped aerodynamics">
+          <div>
+            <div class="plotTitle"><strong>Floor response</strong><span id="floorValue"></span></div>
+            <div class="mapFrame">
+              <span>Rear · mm</span>
+              <div class="mapField">
+                <canvas id="floorGrid" width="300" height="200" aria-label="Floor multiplier by front and rear height. Darker ink indicates more downforce. Both axes span 0 to 100 millimeters."></canvas>
+                <span id="aeroDot"></span>
+              </div>
+            </div>
+            <div class="plotTitle"><span>0</span><span>Front · mm</span><span>100</span></div>
+          </div>
+          <div><div class="plotTitle"><strong>Forces</strong><span id="mapRead"></span></div><div id="aeroForces"></div></div>
+        </section>
         <section id="cornerData" hidden aria-label="Transient wheel telemetry">
           <div class="plotTitle"><strong>Wheel telemetry</strong><span id="demand"></span></div>
           <table>
@@ -152,6 +166,9 @@
       <aside>
         <div id="editMode"><button id="editTrack" aria-pressed="true">Track setup</button><button id="editBase" aria-pressed="false">Base design</button></div>
         <div id="systems" aria-label="Subsystems"></div>
+        <div id="aeroMode" role="group" aria-label="Aerodynamic model" hidden>
+          <button id="basicAero">Basic</button><button id="mappedAero">Aero map</button>
+        </div>
         <div id="coverage" aria-live="polite" aria-atomic="true">
           <p><strong>Modeled</strong> <span id="included"></span></p>
           <p><strong>Not modeled</strong> <span id="excluded"></span></p>
