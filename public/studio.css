@@ -234,3 +234,176 @@ body:not(.design) .poster {width:min(100%,calc((100svh - 224px)*2.1))}
   #cornerData th:first-child {width:10%}
   #cornerData th {font-size:9px}
 }
+
+#venueSelect {position:relative;display:flex;align-items:center;gap:10px;font-size:13px;min-height:40px}
+#venueSelect select {position:absolute;inset:0;width:100%;opacity:0}
+#venueSelect:focus-within {outline:2px solid var(--ink)}
+#trackName {font:italic 900 17px Archivo,sans-serif;letter-spacing:-.035em}
+.poster.other .venue {top:-21%;left:2%}
+body:not(.design) .poster.other h1 {font-size:7cqw}
+.poster.other .facts {font-size:clamp(10px,1.5cqw,16px);margin-top:.3em}
+#overlay {align-self:stretch;justify-self:stretch;padding:18px 0;min-width:0;display:grid;grid-template-rows:auto auto 1fr auto auto;gap:6px}
+#timing {display:block;min-height:0;height:100%;width:100%;cursor:crosshair;touch-action:pan-y;contain:size}
+#legends {display:grid;gap:1px}
+.modelRow,.plotHead {display:grid;grid-template-columns:1.45fr 1fr 1fr 1.1fr 1fr;align-items:center;text-align:right;border-top:1px solid var(--line);font-size:clamp(11px,1vw,16px);gap:6px}
+.modelRow button {font-size:inherit;justify-content:start;min-height:34px;text-align:left;gap:8px}
+.modelRow button i {display:block;background:var(--series);width:14px;height:4px;flex:none}
+.modelRow button[aria-pressed=false] {text-decoration:line-through;opacity:.6}
+.plotHead {font-size:11px;border:0;padding:6px 0}
+.plotHead span:first-child {text-align:left}
+.drive {color:var(--ink);font-size:clamp(11px,1vw,16px);display:inline-flex;align-items:center;justify-content:flex-end;gap:5px}
+.drive::before {content:"–";display:inline-grid;place-items:center;color:var(--paper);background:var(--ink);width:1.4em;height:1.4em;font-weight:bold}
+.drive[data-state=brake]::before {content:"↓";color:#fff;background:#bf221b}
+.drive[data-state=power]::before {content:"↑";color:#fff;background:#007048}
+#driveState {min-width:11ch;justify-content:start}
+#pose {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px;font-size:11px}
+#pose b {display:block;margin-top:2px}
+#amplify {border:1px solid var(--ink);padding:0 8px;min-height:32px}
+#amplify[aria-pressed=true] {background:var(--ink);color:var(--paper)}
+@media(max-width:1100px) {
+  .secondary {display:none}
+  nav {left:48%;gap:15px}
+  .settings {gap:12px}
+}
+@media(min-width:761px) and (max-width:980px) {
+  .wordmark {font-size:17px}
+  #trackName {font-size:14px}
+  nav button {font-size:11px}
+  #overlay {min-height:330px}
+}
+@media(max-width:760px) {
+  #expand,.settings::before {display:none}
+  nav {width:100%;gap:23px;order:3}
+  #trackName {font-size:14px}
+  #overlay {padding:8px 0}
+  .instruments {font-size:10px;gap:6px}
+  .force {display:none}
+  #light {display:none}
+  #modelName {font-size:13px}
+  #driveState {font-size:10px;min-width:0}
+}
+@media(max-width:1000px) {
+  .modelRow,.plotHead {font-size:10px;grid-template-columns:1.55fr 1fr 1.2fr 1fr}
+  .modelRow span:nth-child(3),.plotHead span:nth-child(3) {display:none}
+  .modelRow button {gap:4px;min-height:26px}
+  .modelRow .drive {font-size:9px}
+  .modelRow button i {width:8px}
+}
+@media(orientation:portrait) {
+  body:not(.design) .poster.other .venue {top:-12%}
+  body:has(#overlay:not([hidden])) main {grid-template-rows:minmax(360px,56%) minmax(270px,1fr)}
+  #overlay h2 {font-size:22px}
+}
+@media(max-width:430px) {
+  #driveState {flex-direction:column;font-size:9px;gap:1px}
+  #trackName {max-width:78px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+  #overlay {gap:3px}
+  .modelRow,.plotHead {gap:2px;font-size:9px}
+  .modelRow button i {height:6px}
+  .modelRow .drive {font-size:8px}
+  .drive::before {width:1.2em;height:1.2em}
+  .settings {gap:9px}
+  #pose {font-size:10px;gap:5px}
+}
+@media(max-width:370px){
+  .wordmark {font-size:13px}
+  #trackName {max-width:64px}
+  #theme {min-width:36px}
+  #modelName {font-size:11px}
+  .instruments small {font-size:8px}
+}
+@media(orientation:landscape) and (max-height:590px) {
+  body:has(#overlay:not([hidden])) {min-height:530px}
+  body:not(.design) .poster.other {width:min(90%,calc((100svh - 185px)*1.55))}
+  #overlay {padding:5px 0;gap:2px}
+}
+@media(orientation:landscape) and (max-width:760px) {
+  body:not(.design) {min-height:450px}
+  header {height:auto;flex-wrap:wrap}
+  nav {position:static;transform:none}
+}
+nav {gap:clamp(14px,1.95vw,34px)}
+#editMode {display:flex;border:1px solid var(--ink);margin-bottom:16px}
+#editMode button {min-height:34px;flex:1;font-size:12px}
+#editMode button[aria-pressed=true] {color:var(--paper);background:var(--ink)}
+#editMode button:focus-visible {outline-color:var(--ink)}
+#systems {gap:0 14px}
+.fixedTag {font-size:9px;text-transform:uppercase;letter-spacing:.05em}
+.limits {font-size:10px;opacity:.78;margin:-2px 0 6px;text-align:right}
+#allTracks {align-self:flex-start;min-height:32px}
+#seasonDialog {width:min(92vw,920px);max-width:100%;padding:20px 26px;max-height:92svh;color:var(--ink);background:var(--paper);border:1px solid var(--ink);box-shadow:6px 6px var(--ink);font-size:13px}
+#seasonDialog::backdrop {background:rgb(8 19 36/.52)}
+#seasonDialog p {line-height:1.45}
+#seasonDialog summary {cursor:pointer;min-width:68px}
+.seasonActions {display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:8px}
+#seasonProgress {accent-color:var(--ink);height:8px;width:100%}
+#seasonReport {padding:6px 0 14px;font-size:14px}
+.seasonScroll {max-height:45svh;overflow:auto;margin-bottom:10px;overscroll-behavior:contain}
+.seasonScroll table {width:100%;text-align:right;border-collapse:collapse;font-size:13px}
+.seasonScroll th {position:sticky;top:0;background:var(--ink);color:var(--paper);font-weight:500}
+.seasonScroll td,.seasonScroll th {border-bottom:1px solid var(--line);padding:5px 10px}
+.seasonScroll td:first-child,.seasonScroll th:first-child {text-align:left}
+.seasonScroll td:not(:last-child) {white-space:nowrap}
+.seasonScroll td:last-child {width:31%}
+.seasonScroll details p {font-size:11px;margin:0 0 7px}
+#seasonDialog small {line-height:1.45}
+body:has(dialog[open]) {overflow:hidden}
+@media(min-width:761px) and (max-width:1070px) {
+  .settings::before,#expand {display:none}
+  nav {gap:12px;left:51%}
+  nav button {font-size:11px}
+  .wordmark {font-size:17px}
+}
+@media(orientation:portrait) {
+  body:has(#overlay:not([hidden])) {height:auto;min-height:max(925px,100svh)}
+  body:has(#overlay:not([hidden])) main {grid-template-rows:minmax(334px,1fr) minmax(310px,1fr)}
+}
+@media(max-width:760px){
+  #seasonDialog {padding:12px;font-size:12px}
+  #seasonDialog h2 {font-size:23px}
+  #seasonDialog .primary {font-size:12px;padding:0 10px}
+  .seasonScroll table,.seasonScroll summary {font-size:10px}
+  .seasonScroll td,.seasonScroll th {padding:5px 4px}
+  #seasonReport {font-size:11px}
+  #seasonDialog summary {min-width:46px}
+  #seasonDialog .seasonScroll td:last-child {width:auto}
+}
+@media(max-width:365px){
+  nav button {font-size:11px}
+  nav {gap:11px}
+  .fixedTag {font-size:8px}
+}
+
+@media(min-width:961px) and (min-height:650px) {
+ .design {height:100svh}
+ .design main {min-height:0}
+ .design #workbench {height:100%;grid-template-rows:minmax(0,1fr)}
+ .design aside,.design .analysis {overflow-y:auto;overscroll-behavior:contain;scrollbar-color:var(--line) transparent;scrollbar-width:thin}
+ .design aside {padding-right:10px}
+ .design .analysis {gap:9px}
+ .design #visual {min-height:190px;max-height:42vh}
+ .design #workbench:has(#cornerData:not([hidden])) #visual {min-height:170px;max-height:32vh}
+ .design .analysis:has(#cornerData:not([hidden])) #trace {height:65px}
+ .design .analysis:has(#cornerData:not([hidden])) #insight {padding-block:5px}
+ .design .analysis:has(#cornerData:not([hidden])) #insight b {font-size:16px}
+}
+@media(min-width:761px) and (max-width:930px) {
+  nav {gap:9px}
+  nav button {font-size:10px}
+  .settings {gap:8px}
+  #trackName {font-size:12px}
+  .wordmark {font-size:16px}
+}
+#scoring {margin:0 0 12px}
+#scoring summary {font-weight:600}
+#weights {display:grid;grid-template-columns:repeat(auto-fit,minmax(172px,1fr));gap:6px 16px;margin:10px 0}
+#weights label {display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:12px}
+#weights input {background:transparent;border:1px solid var(--ink);color:inherit;width:60px;padding:3px;font:inherit}
+#weights input:invalid {outline:2px solid var(--accent)}
+#scores {line-height:1.6;margin-top:6px}
+#seasonDialog a {color:inherit}
+@media(max-width:520px){
+  #weights {grid-template-columns:1fr 1fr;gap:4px 10px}
+  #weights label {font-size:10px}
+  #weights input {width:42px}
+}

@@ -1,0 +1,92 @@
+import {defaults,simulate} from './physics.mjs';
+import {adjusted,adjustments,fields,bounds,tunable} from './study.mjs';
+import {trajectory} from './lines.mjs';
+import {trackFor} from './tracks.mjs';
+
+export function setupFor(base,deltas={}){
+  const c={...base};
+  for(const k of Object.keys(adjustments))c[k]=adjusted(k,base[k]+(deltas[k]||0),base);
+  return c;
+}
+export function differences(c,base){
+  const values={};
+  for(const k of Object.keys(adjustments)){
+    const d=+(adjusted(k,c[k],base)-base[k]).toFixed(4);
+    if(d)values[k]=d;
+  }
+  return values;
+}
+export function bookFor(slug){
+  const key='motorsports-2027-v1';
+  let saved;
+  try{saved=JSON.parse(sessionStorage.getItem(key))}catch{}
+  const book={base:{...defaults},tunes:saved?.tunes||{},study:saved?.study||null,weights:saved?.weights||{},checked:saved?.checked};
+  for(const k of Object.keys(fields)){
+    const x=saved?.base?.[k];
+    if(Number.isFinite(x))book.base[k]=adjusted(k,x);
+  }
+  const save=()=>{try{sessionStorage.setItem(key,JSON.stringify(book))}catch{}};
+  const get=()=>setupFor(book.base,book.tunes[slug]);
+  function store(c,design){
+    if(design){
+      book.base={...c};book.study=null;
+      for(const [id,delta] of Object.entries(book.tunes))
+        book.tunes[id]=differences(setupFor(c,delta),c);
+    }else book.tunes[slug]=differences(c,book.base);
+    save();
+  }
+  return {book,get,store,save};
+}
+function propose(route,base,keys,level){
+  const baseline=simulate(route,base,level);
+  if(!keys.length)return {baseline,winner:baseline,setup:base,count:1};
+  // Screen independent setup changes on the baseline path, then replan the
+  // full circuit with the selected model before accepting any gain.
+  const fixed=route.paths?trajectory(route,baseline.offset):route;
+  const shortLevel=Math.min(3,level);
+  const pool=[];
+  let seed={...base},best=simulate(fixed,seed,shortLevel).seconds;
+  const proposals=keys.filter(k=>fields[k][5]<=shortLevel);
+  for(const k of proposals){
+    const start=seed;
+    for(const x of bounds(k,base)){
+      if(start[k]===x)continue;
+      const setup={...start,[k]:x},seconds=simulate(fixed,setup,shortLevel).seconds;
+      pool.push({setup,seconds});
+      if(seconds<best){best=seconds;seed=setup}
+    }
+  }
+  pool.sort((a,b)=>a.seconds-b.seconds);
+  const finalists=pool.slice(0,2).map(row=>row.setup);
+  if(level===4){
+    const dampers=keys.filter(k=>fields[k][5]===4);
+    if(dampers.length)for(const dir of [-1,1]){
+      const setup={...seed};
+      for(const k of dampers)setup[k]=adjusted(k,base[k]+dir*adjustments[k]*.75,base);
+      finalists.push(setup);
+    }
+  }
+  let winner=baseline,setup=base;
+  for(const candidate of finalists){
+    const lap=simulate(route,candidate,level);
+    if(!(lap.peakDemand>100)&&(lap.seconds<winner.seconds||winner.peakDemand>100)){
+      winner=lap;setup=candidate;
+    }
+  }
+  return {baseline,winner,setup,count:2+pool.length+finalists.length};
+}
+export function seasonStudy({calendar,widths,base,level,fast,keys},progress=()=>{}){
+  const unlocked=tunable(level).filter(k=>adjustments[k]&&keys.includes(k));
+  const rows=[];
+  let before=0,after=0,valid=true;
+  for(const event of calendar){
+    const {route}=trackFor(event,widths,fast);
+    const {baseline,winner,setup,count}=propose(route,base,unlocked,level);
+    const row={slug:event.slug,name:event.name,base:baseline.seconds,time:winner.seconds,
+      valid:!(winner.peakDemand>100),changes:differences(setup,base),count};
+    before+=row.base;after+=row.time;valid=valid&&row.valid;
+    rows.push(row);
+    progress({row,before,after,completed:rows.length});
+  }
+  return {rows,before,after,base,level,fast,keys:unlocked,valid};
+}

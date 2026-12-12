@@ -20,6 +20,14 @@ export const systems={
     bump:['Bump stop gap','mm',15,55,1,4,true],
     unsprung:['Unsprung mass','kg',20,38,1,4]
   },
+  Alignment:{
+    camberF:['Front camber','°',-4,-1,.1,2,true],
+    camberR:['Rear camber','°',-3,-.5,.1,2,true],
+    toeF:['Front toe','°',-.25,.15,.01,2,true],
+    toeR:['Rear toe','°',-.05,.3,.01,2,true],
+    rideF:['Front ride height','mm',55,80,1,2,true],
+    rideR:['Rear ride height','mm',65,95,1,2,true]
+  },
   Engine:{
     efficiency:['Thermal efficiency','%',41,52,.5,0],
     boost:['ERS power cap','kW',0,300,5,0],
@@ -50,9 +58,25 @@ export function snap(k,x){
   const [,,lo,hi,step]=fields[k];
   return +Math.max(lo,Math.min(hi,lo+step*Math.round((x-lo)/step))).toFixed(4);
 }
-export function optimize(track,config,level,keys,onProgress=()=>{}){
+// Travel from a baseline. Absent fields are shared hardware or calibration.
+export const adjustments=Object.freeze({
+  camberF:.6,camberR:.6,toeF:.08,toeR:.08,rideF:6,rideR:8,
+  springF:25,springR:25,barF:20,barR:20,damperF:1.5,damperR:1.5,
+  rebound:.2,bump:6,wing:6,balance:2,bias:3
+});
+export function bounds(k,base){
+  const [,,lo,hi]=fields[k];
+  if(!base)return [lo,hi];
+  const span=adjustments[k]||0;
+  return [snap(k,Math.max(lo,base[k]-span)),snap(k,Math.min(hi,base[k]+span))];
+}
+export function adjusted(k,x,base){
+  const [lo,hi]=bounds(k,base);
+  return Math.min(hi,Math.max(lo,snap(k,x)));
+}
+export function optimize(track,config,level,keys,onProgress=()=>{},base){
   const allowed=tunable(level);
-  keys=keys.filter(k=>allowed.includes(k));
+  keys=keys.filter(k=>allowed.includes(k)&&(!base||adjustments[k]));
   if(!keys.length || screen(config).length) throw Error('Check starting setup and unlocked variables.');
   const history=[],seen=new Set();
   let best={...config},seconds=Infinity;
@@ -68,7 +92,7 @@ export function optimize(track,config,level,keys,onProgress=()=>{}){
   }
   evaluate(best);
   // Deterministic low-discrepancy coverage followed by shrinking coordinate steps.
-  const primes=[2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53];
+  const primes=[2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83];
   function radical(i,b){
     let s=0,r=1/b;
     while(i){s+=i%b*r;i=Math.floor(i/b);r/=b}
@@ -78,16 +102,16 @@ export function optimize(track,config,level,keys,onProgress=()=>{}){
   for(let i=1;i<=trials;i++){
     const sample={...config};
     keys.forEach((k,j)=>{
-      const [,,lo,hi]=fields[k];
+      const [lo,hi]=bounds(k,base);
       sample[k]=snap(k,lo+(hi-lo)*radical(i,primes[j]));
     });
     evaluate(sample);
   }
   for(const scale of (level===4?[.18,.06,0]:[.25,.12,.05,0])){
     for(const k of keys){
-      const [,,lo,hi,step]=fields[k],center=best;
+      const [lo,hi]=bounds(k,base),step=fields[k][4],center=best;
       for(const dir of [-1,1]){
-        evaluate({...center,[k]:snap(k,center[k]+dir*Math.max(step,scale*(hi-lo)))});
+        evaluate({...center,[k]:adjusted(k,center[k]+dir*Math.max(step,scale*(hi-lo)),base)});
       }
     }
   }

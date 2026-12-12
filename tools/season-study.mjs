@@ -1,0 +1,11 @@
+import {readFileSync} from 'node:fs';
+import {score} from '../public/scoring.mjs';
+import {defaults,models} from '../public/physics.mjs';
+import {tunable,adjustments} from '../public/study.mjs';
+import {seasonStudy} from '../public/season.mjs';
+const level=Number(process.argv[2]??3);
+const calendar=JSON.parse(readFileSync('public/data/calendar.json'));
+const widths=readFileSync('public/data/Suzuka.csv','utf8');
+const result=seasonStudy({calendar,widths,base:defaults,level,fast:true,keys:tunable(level)});
+const weights=Object.fromEntries(calendar.map(e=>[e.slug,1]));
+console.log(JSON.stringify({model:models[level],limits:adjustments,...result,weights,scores:score(result.rows,weights)},null,2));

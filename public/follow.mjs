@@ -18,6 +18,7 @@ export function apexes(route,offset){
     const width=dir>0?right:left;
     let index=i,min=Infinity;
     for(let j=i-5;j<=i+5;j++){
+      if(j<0||j>=n)continue;
       const gap=width[j]-dir*offset[j];
       if(dir*k[j]>0 && gap<min){index=j;min=gap}
     }
@@ -87,7 +88,7 @@ export function follower(t,onSelect,onApex){
     }
     const u=lap*n,offset=result.offset;
     const width=sample(left,u)+sample(right,u), shift=sample(offset,u);
-    $('roadWidth').textContent='Est. width '+width.toFixed(1)+' m';
+    $('roadWidth').textContent=t.assumedWidth?'Assumed 12 m':'Est. width '+width.toFixed(1)+' m';
     $('lateral').textContent=Math.abs(shift)<.05?'On center':Math.abs(shift).toFixed(1)+' m '+(shift>0?'right':'left');
     const scale=Math.min(w/21,h/11.5);
     function interpolate(a,v){
@@ -159,6 +160,8 @@ export function follower(t,onSelect,onApex){
     const [ax,ay]=path(u-.5),[bx,by]=path(u+.5);
     ctx.translate(...path(u));ctx.rotate(Math.atan2(bx-ax,ay-by));
     car(ctx,c,accent);
+    ctx.fillStyle=$('driveState').dataset.state==='brake'?'#ff3026':$('driveState').dataset.state==='power'?'#40f8a1':'#fff';
+    ctx.fillRect(-.52,c.wheelbase/2000+.27,1.04,.14);
   }
   new ResizeObserver(()=>draw(lap)).observe(canvas);
   new MutationObserver(()=>draw(lap)).observe(document.documentElement,{attributes:true,attributeFilter:['data-palette']});

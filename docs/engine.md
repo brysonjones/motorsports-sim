@@ -1,8 +1,8 @@
-# Suzuka vehicle design and lap simulation
+# Vehicle design and lap simulation
 
 ## Objective
 
-Minimize one dry, flying lap on the same 5,807 m circuit. Hold tire technology, ambient conditions, engine efficiency and available electrical energy fixed during setup searches. Show the fastest **evaluated** setup and the starting setup, with enough detail to reproduce both. This is an engineering sandbox. No performance prediction has been validated against a team car.
+Minimize a dry flying lap on the selected circuit or the sum across [24 rounds](#season-search). Suzuka (5,807 m) is the default. Hold tire technology, ambient conditions, engine efficiency and available electrical energy fixed during setup searches. Show the fastest **evaluated** setup and the starting setup, with enough detail to reproduce both. This is an engineering sandbox. No performance prediction has been validated against a team car.
 
 ## Delivery plan
 
@@ -25,7 +25,7 @@ Milliken & Milliken, *Race Car Vehicle Dynamics*, SAE, 1995, is the modeling ref
 | 3.9, 15.7, 15.12 | Use dynamic pressure times effective force areas. Aerodynamic balance changes individual axle loads. |
 | 6, 11, 17, 22 | Future transient response, test design, suspension kinematics and damping. Static wheel rates alone cannot identify a damper setup. |
 
-The spatial method follows the forward/backward concept in [TUM's lap time simulation](https://github.com/TUMFTM/laptime-simulation). This code is an independent implementation. The circuit is an illustrative map from [Bacinger](https://github.com/bacinger/f1-circuits), not a surveyed racing line. Sample a periodic polyline, smooth positions and compute signed curvature. Sweep cyclically until both propulsion and braking bounds hold. Segment time is twice the distance divided by the sum of endpoint speeds. Compare results only on the same mesh, line mode and model.
+The spatial method follows the forward/backward concept in [TUM's lap time simulation](https://github.com/TUMFTM/laptime-simulation). This code is an independent implementation. Circuit layouts use illustrative maps from [Bacinger](https://github.com/bacinger/f1-circuits). Sample a periodic polyline, smooth positions and compute signed curvature. Sweep cyclically until both propulsion and braking bounds hold. Segment time is twice the distance divided by the sum of endpoint speeds. Compare results only on the same mesh, line mode and model.
 
 ## 2027 qualifying reference
 
@@ -42,14 +42,14 @@ Pinned to [FIA Section C, Issue 05, 10 December 2026](https://www.fia.com/system
 
 ## Solver details and limits
 
-All four modes retain parasitic drag, rolling resistance, gearing and the electric budget. Point mass spends one combined-force budget across all tires. Bicycle solves steady front and rear lateral forces from force and yaw balance, includes longitudinal transfer, rear drive, brake bias and simplified slip-angle steering. Full car separates four normal loads and accounts for load sensitivity. Full car + aero adds a quadratic wing drag penalty, downforce and axle balance. These are progressively richer **quasi-steady** models. None integrates free yaw or vertical transients.
+The four quasi-steady modes retain parasitic drag, rolling resistance, gearing and the electric budget. Point mass spends one combined-force budget across all tires. Bicycle solves steady front and rear lateral forces from force and yaw balance, includes longitudinal transfer, rear drive, brake bias and simplified slip-angle steering. Full car separates four normal loads and accounts for load sensitivity. Full car + aero adds a quadratic wing drag penalty, downforce and axle balance. These are progressively richer **quasi-steady** models. None integrates free yaw or vertical transients.
 
 - 720 equal stations use periodic 13 m Gaussian smoothing. The solver uses the map direction and a scaled distance, flat road, no wind and air density 1.2 kg/m³. Lateral demand is mass × speed² × signed curvature. Tire force capacity is proportional to load raised to one minus the load exponent, normalized at 2 kN. The exponent uses a 200 N floor in the coefficient. Combined-slip longitudinal capacity uses 1.06 times the remaining circular reserve. The pair model assumes ideal sharing within an axle.
 - Front normal load is static weight plus front downforce minus mass × longitudinal acceleration × CG height / wheelbase. Roll centers are assumed at 45 and 75 mm. Axle roll stiffness is wheel rate × track² / 2 plus anti-roll bar stiffness. Elastic moment uses CG height above the interpolated roll axis. The geometric contribution uses axle lateral force × roll center height. Transfer clips at wheel unload. Geometry, tire response and aero surfaces need calibration.
 - Drag and downforce are dynamic pressure times effective area. Wing incidence in degrees adds 0.00092 × angle² to drag area and 0.105 × angle to downforce area. Those coefficients are hypotheses. No CFD is performed.
 - Gears set redline at 12,500 rpm. Approximate ICE output uses the lower of the RPM-dependent and overall energy ceilings multiplied by assumed efficiency. ERS energy is allocated evenly per eligible meter with absolute curvature below 0.004 per meter. Unused allocations remain unused. Conversion efficiencies are 94% electric and 95% final drive. This is a one-lap policy without charge recovery.
-- Setup search includes the starting setup, 64 deterministic Halton candidates and four rounds of decreasing coordinate steps, skipping duplicates. Locked technology assumptions prevent the search from simply buying grip or power. The objective is elapsed seconds. Manual edits invalidate the prior search. Use the JSON study for run history and the lap CSV for samples. Running `node tools/benchmark.mjs` repeats the default study and replays its winner at four resolutions.
-- CSV uses SI units except gear, rpm, electrical power in kW and energy in MJ. Positive lateral acceleration indicates a right turn in the map frame. FL, FR, RL and RR are vertical loads in newtons. Steering is an approximate road wheel angle from a linear slip model. Body roll and pitch are static estimates. Neither travel limits nor transient feasibility are guaranteed.
+- Single-lap quasi-steady search includes the starting setup, 64 deterministic Halton candidates and four rounds of decreasing coordinate steps, skipping duplicates. Locked technology assumptions prevent the search from simply buying grip or power. The objective is elapsed seconds. Manual edits invalidate the prior search. Use the JSON study for run history and the lap CSV for samples. Running `node tools/benchmark.mjs` repeats the default study and replays its winner at four resolutions.
+- CSV uses SI units except gear, rpm, electrical power in kW and energy in MJ. Positive lateral acceleration indicates a right turn in the map frame. FL, FR, RL and RR are vertical loads in newtons. Steering is an approximate road wheel angle from a linear slip model. In the quasi-steady solvers body roll and pitch are static estimates. Neither travel limits nor transient feasibility are guaranteed.
 
 ## 3D replay
 
@@ -57,7 +57,7 @@ The [garage](https://motorsports-sim.pages.dev/?view=garage) uses a local Three.
 
 [Chase](https://motorsports-sim.pages.dev/?view=garage&camera=chase) samples a spline through the same filtered stations as the solver. The car stays in camera coordinates while the local track translates and rotates under it. Paint and barriers are illustrative. Widths use the estimates described below. Only the local branch appears at the crossover. The 2D poster uses the original schematic outline, so slight offsets between views are expected.
 
-## Centerline benchmark
+## Original Suzuka centerline benchmark
 
 In the 720-station centerline study, the best of 147 evaluated designs improved from 100.0824 s to 99.5809 s. Raising wing incidence from 18° to 24° and shifting front balance to 42.5% were part of a package that traded top speed for corner speed. The combined effect is measurable within this model. The individual contribution of each change would require separate runs. On 2,880 stations, the same pair gave 100.4999 s and 100.0255 s. Use relative changes within each resolution. Absolute time has not converged to millisecond accuracy.
 
@@ -89,3 +89,39 @@ The fifth level adds seven vertical degrees of freedom to the prescribed-path pl
 - Target axle force splits in proportion to tire capacity within each pair. The model inverts a saturating cubic brush curve, integrates the slip response to a ramp in requested slip over each segment, then evaluates combined force at the actual normal load. Longitudinal relaxation distance is 65% of lateral. Stiffness scales as the load ratio to the power 0.86. Drive slip and cornering dissipation enter the following speed pass as resistance scaled by speed squared. Tire force tracking error reduces the available force budget with a further 3% modeling reserve.
 - The aero solver initially screens lines. The transient solver reevaluates the centerline and two promising alternatives with four feedback passes, blending each new correction at 55% after the first. This is an approximate iteration with no guarantee of convergence. Peak demand above 100% triggers a warning and disqualifies that setup from a search win. A transient setup study uses 24 low-discrepancy proposals plus the seed and three coordinate sweeps to limit runtime.
 - The wheel table and CSV label front left, front right, rear left and rear right as FL, FR, RL and RR. Travel in mm is positive in compression, damper rate is in m/s, heave and vertical wheel motion in m, slip angle in degrees, slip ratio and grip use in percent, and Fx/Fy in N. Demand is requested force as a fraction of grip before saturation. Grip use is the relaxed, saturated result. Wheel spin dynamics, free steering, tire heat, road profiles and measured damper curves are still outside this model.
+
+## Baseline and track setup
+
+The [2027 calendar](https://www.formula1.com/en/racing/2027) supplies 24 rounds. The [map data](https://github.com/bacinger/f1-circuits) are schematic. Suzuka and eleven additional circuits use aligned [TUM width estimates](https://github.com/TUMFTM/racetrack-database). The remaining twelve use an assumed 12 m width. The close-up labels the source type. See [data provenance](../public/data/SOURCES.txt). Curvature smoothing, width uncertainty and layout revisions can substantially change the results.
+
+**Base design** changes the car shared across rounds. Mass, distribution, wheelbase, CG, track, unsprung mass, powertrain, base aero and tire calibration stay fixed during season searches. **Track setup** edits offsets from the baseline at the active venue. The limits below are illustrative engineering assumptions. They imply no particular FIA legality, availability of parts or compliance with parc fermé restrictions.
+
+| Setup | Absolute range | Travel either way from base |
+| --- | --- | --- |
+| Front / rear camber | −4 to −1° / −3 to −0.5° | 0.6° |
+| Front / rear toe per wheel | −0.25 to 0.15° / −0.05 to 0.30° | 0.08° |
+| Front / rear ride height | 55–80 / 65–95 mm | 6 / 8 mm |
+| Wheel rate, each axle | 100–280 N/mm | 25 N/mm |
+| Anti-roll stiffness, each axle | 10–100 kNm/rad | 20 kNm/rad |
+| Compression damping, each axle | 2–10 kNs/m | 1.5 kNs/m |
+| Rebound multiplier | 1–1.8 | 0.2 |
+| Bump stop gap | 15–55 mm | 6 mm |
+| Wing incidence | 4–32° | 6° |
+| Front downforce share | 37–51% | 2 percentage points |
+| Front brake share | 48–68% | 3 percentage points |
+
+Both limits apply at once. A 31° wing baseline permits 25–32°. Applying a study replaces all track offsets. Editing the baseline retains and clips existing offsets to the new limits. Model selection determines which controls affect a lap. Point mass has no setup variables. Bicycle adds brake bias, Full car adds alignment and elastic suspension, Full car + aero adds wing and balance, and Transient adds dampers and bump stops.
+
+Alignment is a heuristic. The axle grip multiplier uses quadratic losses around reference camber and toe, plus a correction dependent on lateral acceleration. Squared toe contributes scrub resistance. Changing average static ride height shifts the assumed CG. In aero models, squared deviations from 65 mm front and 75 mm rear reduce floor downforce area. The calculated body motion does not feed a dynamic floor or stall map.
+
+### Season search
+
+Read the [objective and weighting guide](objectives.md) for scoring and examples. Each circuit starts from the same shared car. The search tries the two ends of each enabled setup range in sequence on the baseline path, keeping improvements. It replays the top two proposals with line selection enabled when requested. Transient mode uses the aero model for screening and adds two packages at ±75% of the allowed damper and bump-stop travel before final evaluation. A feasible baseline remains eligible throughout. The solver can miss better interior points, independent damper settings or interactions between variables. No global optimality is implied.
+
+From the repository root, run `node tools/season-study.mjs 3` for Full car + aero or `node tools/season-study.mjs 4` for Transient. Both print the default optimized-line study as JSON. The browser uses the same search in a worker.
+
+### Replay and comparison
+
+[Compare](https://motorsports-sim.pages.dev/?view=compare) plots five cumulative times against common reference distance. Each model chooses its own line in optimized mode. Switch to centerline to isolate differences on a shared path. The gap view subtracts the time trace of the fastest complete lap, which may trail at an intermediate station. Hiding a trace keeps that reference fixed.
+
+Red indicates estimated braking force exceeding 100 N after accounting for resistance. Green indicates forward acceleration above 0.15 m/s². Other samples show slowing or steady travel. These states are inferred from the solver. In 3D, axle heights combine static ride height with heave and pitch about the CG. The first four models use only the estimates they support. Transient integrates body and wheel motion. Motion 2× exaggerates movement for inspection while numbers and times stay physical model outputs.

@@ -43,6 +43,32 @@ function loft(g,m,sections,exponent=.65){
   geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));geo.setIndex(ix);geo.computeVertexNormals();
   mesh(g,geo,m);
 }
+// Inverted cambered section swept across the span. Each station controls
+// half-span position, sweep, rise and chord scale at that point.
+function foil(g,m,x,y,chord,angle,stations){
+  const span=[...stations.slice(1).reverse().map(([z,...rest])=>[-z,...rest]),...stations];
+  const xyz=[],ix=[],n=24;
+  span.forEach(([z,sweep,rise,scale],j)=>{
+    for(let i=0;i<n;i++){
+      const a=tau*i/n,u=.5-.5*Math.cos(a);
+      const dx=(u-.5)*chord*scale;
+      const dy=(.084*Math.sin(a)*(1-.65*u)-.18*u*(1-u))*chord;
+      xyz.push(sweep+dx*Math.cos(angle)-dy*Math.sin(angle),
+        rise+dx*Math.sin(angle)+dy*Math.cos(angle),z);
+      const p=j*n+i,q=j*n+(i+1)%n;
+      if(j)ix.push(p-n,p,q,q,q-n,p-n);
+    }
+  });
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+  geo.setIndex(ix);geo.computeVertexNormals();
+  mesh(g,geo,m,x,y);
+}
+function plate(g,m,x,z,outline){
+  const shape=new T.Shape(outline.map(([u,v])=>new T.Vector2(u,v)));
+  const geo=new T.ExtrudeGeometry(shape,{depth:.012,bevelThickness:.004,bevelSize:.004,bevelSegments:2});
+  mesh(g,geo,m,x,0,z-.006);
+}
 // Batch rigid parts of each assembly. Wheel spindles and sprung mass move independently.
 function batch(g){
   const mats=new Map();
@@ -66,21 +92,29 @@ function rubber(g,m,w){
     [.355,-edge+.026],[.357,0],[.355,edge-.026],[.346,edge-.012],[.326,edge-.003],
     [.29,edge],[.221,edge],[.221,-edge]].map(([r,y])=>new T.Vector2(r,y));
   mesh(g,new T.LatheGeometry(profile,56),m.tire).rotation.x=Math.PI/2;
-  tube(g,m.dark,[0,0,-edge+.01],[0,0,edge-.01],.226);
+  tube(g,m.dark,[0,0,-edge+.035],[0,0,edge-.035],.226);
   for(const s of [-1,1]){
-    const z=s*edge;
-    for(const [r,d,mat] of [[.222,.011,m.metal],[.265,.004,m.orange],[.315,.0025,m.white],[.18,.006,m.carbon]]){
-      mesh(g,new T.TorusGeometry(r,d,6,52),mat,0,0,z);
+    const z=s*(edge+.002);
+    for(const [r,d,mat] of [[.222,.009,m.slate],[.214,.003,m.metal],[.26,.005,m.orange],[.312,.003,m.white]]){
+      mesh(g,new T.TorusGeometry(r,d,6,56),mat,0,0,z);
     }
-    tube(g,m.metal,[0,0,z-s*.015],[0,0,z+s*.011],.065);
-    tube(g,m.orange,[0,0,z],[0,0,z+s*.022],.038);
-    for(let i=0;i<10;i++){
-      const a=i*tau/10;
-      box(g,m.slate,.13*Math.cos(a),.13*Math.sin(a),z,.156,.023,.014,a+.09);
+    tube(g,m.slate,[0,0,z-s*.037],[0,0,z-s*.027],.172);
+    tube(g,m.dark,[0,0,z-s*.028],[0,0,z-s*.025],.122);
+    tube(g,m.metal,[0,0,z-s*.026],[0,0,z+s*.004],.068,.054);
+    tube(g,m.orange,[0,0,z],[0,0,z+s*.015],.04);
+    tube(g,m.dark,[0,0,z+s*.014],[0,0,z+s*.016],.022);
+    for(let i=0;i<8;i++){
+      const a=i*tau/8;
+      for(const sign of [-1,1]){
+        const b=a+sign*.1;
+        box(g,m.carbon,.135*Math.cos(b),.135*Math.sin(b),z-s*.01,.174,.017,.022,a+sign*.16);
+      }
     }
-    for(let i=0;i<3;i++){
-      const a=i*tau/3;
-      mesh(g,new T.TorusGeometry(.292,.008,5,10,.39),m.white,0,0,z+s*.003).rotation.z=a;
+    for(let i=0;i<2;i++){
+      const a=i*Math.PI;
+      mesh(g,new T.TorusGeometry(.286,.009,6,16,.84),m.white,0,0,z+s*.002).rotation.z=a;
+      for(let j=0;j<3;j++)box(g,m.orange,.285*Math.cos(a+1+j*.09),.285*Math.sin(a+1+j*.09),
+        z+s*.002,.032,.012,.006,a+.7+j*.09);
     }
   }
   batch(g);
@@ -93,38 +127,45 @@ function build(scene,c,m,shadow){
   loft(body,m.blue,[[F-.88,.17,.24,.067],[F-.75,.168,.27,.102],[F-.32,.23,.355,.125],
     [F,.266,.417,.155],[-1.14,.224,.53,.216],[-.71,.119,.619,.286],[-.25,.106,.627,.333],
     [.15,.106,.623,.342],[.77,.1,.504,.315],[R,.19,.433,.17],[R+.25,.22,.36,.128]]);
-  loft(body,m.orange,[[F-.892,.19,.237,.06],[F-.76,.243,.277,.07],[F-.32,.332,.362,.078],
+  loft(body,m.orange,[[F-.882,.19,.237,.06],[F-.76,.243,.277,.07],[F-.32,.332,.362,.078],
     [F,.39,.426,.083],[-1.14,.511,.539,.09],[-.73,.601,.623,.098],[-.58,.613,.631,.10]],.52);
   // Cockpit, driver, visor, halo and intake
-  oval(body,m.dark,-.23,.6,0,.414,.092,.245);
+  oval(body,m.dark,-.23,.592,0,.414,.083,.245);
   oval(body,m.orange,-.123,.714,0,.155,.166,.144);
-  oval(body,m.dark,-.167,.742,0,.144,.068,.139);
-  oval(body,m.white,-.095,.844,0,.077,.047,.078);
-  rail(body,m.carbon,[[.123,.587,-.26],[.01,.818,-.244],[-.343,.863,-.214],[-.532,.861,0],[-.343,.863,.214],[.01,.818,.244],[.123,.587,.26]],.028);
+  oval(body,m.dark,-.167,.746,0,.144,.063,.139);
+  oval(body,m.white,-.127,.805,0,.14,.08,.129);
+  oval(body,m.blue,-.118,.818,0,.115,.071,.06);
+  rail(body,m.blue,[[.123,.536,-.26],[.01,.811,-.244],[-.343,.856,-.214],[-.532,.854,0],[-.343,.856,.214],[.01,.811,.244],[.123,.536,.26]],.033);
+  rail(body,m.carbon,[[.123,.536,-.26],[.01,.818,-.244],[-.343,.863,-.214],[-.532,.861,0],[-.343,.863,.214],[.01,.818,.244],[.123,.536,.26]],.028);
   tube(body,m.carbon,[-.606,.591,0],[-.532,.861,0],.03,.021);
   loft(body,m.blue,[[.048,.51,.768,.178],[.14,.48,.964,.182],[.33,.415,.952,.173],[.65,.341,.79,.15],
     [1.14,.32,.587,.133],[R,.32,.438,.08]]);
-  loft(body,m.white,[[.108,.86,.964,.141],[.18,.853,1.003,.145],[.46,.767,.895,.115],[.89,.618,.679,.05],[1.26,.543,.555,.022]]);
-  oval(body,m.dark,.104,.911,0,.036,.068,.119);
-  loft(body,m.orange,[[.31,.83,.941,.014],[.94,.611,.77,.014],[1.38,.49,.56,.014],[1.49,.47,.486,.014]]);
+  loft(body,m.white,[[.072,.844,.982,.135],[.16,.828,1.004,.151],[.35,.76,.985,.14],[.67,.652,.839,.11],
+    [1.14,.502,.641,.075],[R,.407,.45,.04]]);
+  loft(body,m.dark,[[.066,.857,.969,.12],[.078,.857,.969,.12]],.76);
+  tube(body,m.white,[.06,.856,0],[.06,.968,0],.007);
+  loft(body,m.orange,[[.31,.924,.986,.009],[.53,.82,.967,.009],[1.04,.628,.826,.009],
+    [1.34,.534,.746,.009],[1.49,.468,.49,.009]],.26);
   tube(body,m.metal,[R-.02,.441,0],[R+.29,.476,0],.057);
   tube(body,m.dark,[R+.29,.476,0],[R+.3,.477,0],.05);
   for(const s of [-1,1]){
     // Sculpted sidepods, inlet shadows, mirrors and floor edges
-    loft(body,m.blue,[[-.69,.358,.49,.139,.484*s],[-.575,.254,.534,.213,.491*s],[-.345,.17,.544,.238,.494*s],
+    loft(body,m.blue,[[-.69,.34,.498,.161,.498*s],[-.575,.306,.534,.213,.491*s],[-.345,.242,.544,.238,.494*s],
       [.02,.14,.509,.246,.477*s],[.383,.12,.444,.207,.46*s],[.779,.113,.335,.165,.389*s],
       [1.25,.139,.269,.11,.268*s],[R-.115,.187,.26,.07,.16*s]]);
-    oval(body,m.dark,-.69,.424,s*.496,.025,.06,.129);
-    rail(body,m.orange,[[-.701,.486,.36*s],[-.58,.507,.66*s],[-.296,.485,.705*s],
-      [.093,.43,.697*s],[.526,.338,.601*s],[1.04,.225,.453*s]],.026);
-    for(let i=0;i<7;i++)box(body,m.dark,.065+i*.05,.505-i*.009,.442*s,.021,.01,.214,-.19);
+    loft(body,m.dark,[[-.695,.355,.486,.146,.498*s],[-.681,.355,.486,.146,.498*s]],.48);
+    loft(body,m.orange,[[-.735,.461,.485,.14,.497*s],[-.69,.449,.51,.165,.499*s],[-.56,.43,.529,.161,.525*s],
+      [-.33,.421,.501,.07,.658*s],[.02,.377,.461,.061,.661*s],[.383,.306,.39,.058,.613*s],
+      [.779,.256,.303,.055,.49*s],[1.18,.208,.229,.028,.363*s]],.5);
+    for(let i=0;i<7;i++)box(body,m.dark,.049+i*.052,.505-i*.0096,.442*s,.024,.009,.172-i*.008,-.18);
     tube(body,m.carbon,[-.535,.553,.205*s],[-.549,.682,.59*s],.01);
-    oval(body,m.orange,-.55,.691,.612*s,.051,.041,.106);
+    loft(body,m.orange,[[-.603,.683,.705,.082,.612*s],[-.57,.655,.726,.106,.612*s],[-.497,.655,.726,.106,.612*s]],.56);
+    loft(body,m.metal,[[-.498,.663,.718,.097,.612*s],[-.494,.663,.718,.097,.612*s]],.56);
     box(body,m.orange,.023,.101,.745*s,1.54,.021,.021);
     for(let i=0;i<3;i++)box(body,m.carbon,R+.06,.155,(.177+i*.13)*s,.44,.108,.012,.21);
     // Contrasting hash mark on each sidepod
     for(let i=0;i<3;i++){
-      const panel=box(body,m.white,-.29+i*.106,.329,s*(.734-i*.005),.059,.146,.015,-.38);
+      const panel=box(body,m.white,-.29+i*.106,.353-i*.013,s*(.73-i*.003),.052,.12,.018,-.38);
       panel.rotation.y=s*.052;
     }
     for(const front of [true,false]){
@@ -132,35 +173,46 @@ function build(scene,c,m,shadow){
       const pivot=group(root,x,.357,z),spin=group(pivot);
       rubber(spin,m,front?.28:.37);
       wheels.push({pivot,spin,front,id:(front?'f':'r')+(s>0?'l':'r')});
-      for(const height of [.228,.425]){
-        for(const end of [-1,1]){
-          tube(body,m.carbon,[x+.327*end,height+.018,s*.143],[x,height,z-s*.092],.016);
-        }
+      // Inboard pickups follow the tapered nose and gearbox profiles.
+      for(const upper of [true,false]){
+        const h=upper?.425:.228;
+        const mounts=front?
+          [[x-.26,upper?.332:.248],[x+.328,upper?.423:.271]]:
+          [[x-.321,upper?.418:.224],[x+.183,upper?.361:.243]];
+        for(const [mx,my] of mounts)tube(body,m.carbon,[mx,my,s*.075],[x,h,z-s*.092],.016);
       }
-      tube(body,m.slate,[x+.105,.484,.13*s],[x-.069,.214,z-s*.094],.017);
-      tube(body,m.carbon,[x-.17,.312,.11*s],[x-.121,.324,z-s*.12],.012);
+      tube(body,m.slate,[x+(front?.165:-.163),.414,.08*s],[x-.069,.214,z-s*.094],.017);
+      tube(body,m.carbon,[x-.17,.312,.08*s],[x-.121,.324,z-s*.12],.012);
     }
     // Wing end plates and uprights
-    box(body,m.blue,F-.616,.17,.893*s,.498,.18,.021,.09);
-    box(body,m.orange,F-.657,.259,.893*s,.403,.02,.023,.09);
-    box(body,m.blue,R+.271,.736,.518*s,.397,.304,.024,.026);
-    box(body,m.orange,R+.269,.87,.521*s,.416,.055,.028,.026);
-    tube(body,m.carbon,[R+.049,.338,s*.119],[R+.287,.761,s*.119],.024);
+    plate(body,m.blue,F,.893*s,[[-.83,.078],[-.8,.144],[-.725,.197],[-.445,.279],[-.353,.282],[-.38,.123],[-.465,.078]]);
+    plate(body,m.orange,F,.902*s,[[-.785,.159],[-.723,.201],[-.445,.283],[-.353,.286],[-.36,.25],[-.477,.25]]);
+    plate(body,m.carbon,F,.893*s,[[-.854,.068],[-.854,.083],[-.384,.083],[-.435,.068]]);
+    plate(body,m.blue,R,.518*s,[[.059,.686],[.074,.822],[.135,.882],[.493,.941],[.457,.749],[.36,.551],[.208,.523],[.172,.665]]);
+    plate(body,m.orange,R,.529*s,[[.108,.856],[.137,.887],[.494,.946],[.48,.888],[.183,.845]]);
+    for(let i=0;i<3;i++)box(body,m.white,R+.22+i*.059,.762,.53*s,.032,.092,.006,-.4);
+    rail(body,m.carbon,[[R+.049,.338,s*.119],[R+.186,.539,s*.119],
+      [R+.268,.685,s*.119],[R+.271,.751,s*.119]],.017);
     tube(body,m.carbon,[F-.693,.193,.082*s],[F-.704,.115,s*.156],.021);
   }
+  const frontSpan=[[0,0,0,1],[.24,.005,.006,1.08],[.49,.048,.026,1],[.7,.079,.033,.87],[.893,.095,.029,.83]];
+  const rearSpan=[[0,0,0,1],[.344,.005,.007,1],[.46,.014,.022,.96],[.518,.021,.046,.9]];
   for(let j=0;j<3;j++){
-    const angle=.08+j*.087+c.wing*.003;
-    box(body,[m.carbon,m.blue,m.orange][j],F-.812+j*.147,.103+j*.043,0,.177,.024,1.804,angle);
-    box(body,[m.blue,m.blue,m.orange][j],R+.124+j*.137,.74+j*.059,0,.153,.039,1.045,c.wing*Math.PI/180);
+    foil(body,[m.carbon,m.blue,m.orange][j],F-.812+j*.142,.108+j*.043,.185-j*.021,.08+j*.14+c.wing*.003,frontSpan);
+    foil(body,[m.blue,m.blue,m.orange][j],R+.14+j*.13,.707+j*.056,.17-j*.017,c.wing*Math.PI/180+(j-1)*.12,rearSpan);
   }
-  box(body,m.carbon,R+.218,.479,0,.205,.033,.976,.18);
+  foil(body,m.carbon,R+.218,.523,.205,.18,rearSpan);
+  box(body,m.carbon,R+.277,.32,0,.068,.141,.158);
+  for(let i=0;i<3;i++)box(body,m.light,R+.315,.281+i*.039,0,.013,.03,.13);
   batch(body);
   const shade=(x,z,w,d,opacity)=>{
     const plane=mesh(root,new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:shadow,transparent:true,opacity,depthWrite:false}),x,0,z);
     plane.rotation.x=-Math.PI/2;
   };
-  shade(-.09,0,5.9,2.31,.46);
-  for(const {pivot} of wheels)shade(pivot.position.x,pivot.position.z,1.05,.66,.65);
+  shade(-.09,0,5.9,2.41,.51);
+  shade(-.035,0,3.82,1.86,.56);
+  shade(F-.625,0,.85,2.39,.4);
+  for(const {pivot} of wheels)shade(pivot.position.x,pivot.position.z,.86,.63,.85);
   return {root,body,wheels};
 }
 export function createCar(element,route){
@@ -170,14 +222,14 @@ export function createCar(element,route){
   const renderer=new T.WebGLRenderer({canvas,context,alpha:true,antialias:true});
   renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
   const scene=new T.Scene(),camera=new T.OrthographicCamera(-3,3,2,-2,.1,60);
-  scene.add(new T.HemisphereLight(0xf9fdff,0x8492a2,1.75));
-  for(const [x,y,z,intensity] of [[-5,9,4,2.4],[6,4,-4,2.7]]){
-    const l=new T.DirectionalLight(0xfff9eb,intensity);
+  scene.add(new T.HemisphereLight(0xf9fdff,0x8492a2,1.55));
+  for(const [x,y,z,intensity,color] of [[-5,9,4,2.6,0xfff9eb],[6,4,-4,2.8,0xdaedff],[2,1,6,.78,0xe4f0ff]]){
+    const l=new T.DirectionalLight(color,intensity);
     l.position.set(x,y,z);scene.add(l);
   }
   const paint=(color,metalness=.15,roughness=.36)=>new T.MeshStandardMaterial({color,roughness,metalness,side:T.DoubleSide});
-  const mats={blue:paint(0x1146a5,.3),orange:paint(0xff5608),white:paint(0xe6f7ff),
-    tire:paint(0x191c24,.03,.72),dark:paint(0x090e17),carbon:paint(0x202839,.36),
+  const mats={light:new T.MeshBasicMaterial({color:0x391611}),blue:paint(0x1044ae,.32,.29),orange:paint(0xff5608,.2,.3),white:paint(0xe6f7ff),
+    tire:paint(0x161920,.03,.65),dark:paint(0x060a14,.12,.26),carbon:paint(0x192234,.36),
     slate:paint(0x434e5d,.63),metal:paint(0xa4acb4,.74)};
   const tile=document.createElement('canvas');tile.width=tile.height=128;
   const ctx=tile.getContext('2d'),grad=ctx.createRadialGradient(64,64,0,64,64,64);
@@ -239,16 +291,21 @@ export function createCar(element,route){
   function frame(c,s,read,travel){
     rebuild(c);
     distance=s;
+    const pose=read('pose'),gain=pose.gain;
+    mats.light.color.setHex(pose.braking?0xff1910:0x391611);
     const dynamic=Number.isFinite(read('heave'));
     for(const {pivot,spin,front,id} of model.wheels){
       pivot.position.y=.357-(dynamic?read(id+'Wheel'):0);
-      if(front)pivot.rotation.y=-read('steer');
+      const side=pivot.position.z>0?1:-1;
+      const toe=front?pose.toeF:pose.toeR,camber=front?pose.camberF:pose.camberR;
+      pivot.rotation.order='YXZ';
+      pivot.rotation.y=-(front?gain*read('steer'):0)-side*toe*Math.PI/180;
+      pivot.rotation.x=side*camber*Math.PI/180;
       spin.rotation.z=travel/.357;
     }
-    model.body.rotation.x=read('roll');
-    model.body.rotation.z=-read('pitch');
-    model.body.position.y=dynamic?-read('heave')+read('pitch')*config.wheelbase/1000*(.5-config.front/100)
-      :-read('down')/(2000*(config.springF+config.springR));
+    model.body.rotation.x=gain*read('roll');
+    model.body.rotation.z=(pose.rear-pose.front)/config.wheelbase-(gain-1)*read('pitch');
+    model.body.position.y=((pose.front+pose.rear)/2-54+(gain-1)*(pose.average-pose.heave))/1000;
     draw();
   }
   return {frame,view,resize};

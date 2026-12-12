@@ -18,6 +18,12 @@ export const explanations={
   cornering:'Lateral force per radian of small slip angle at 2 kN vertical load. More stiffness means less slip angle for the same cornering force.',
   longitudinal:'Drive or braking force per unit of slip ratio at 2 kN vertical load. Higher stiffness reduces the slip needed to transmit force.',
   relax:'Distance for lateral slip to reach about 63% of a step change. Longer distances delay the tire response when turning in.',
+  camberF:'Front wheel tilt from vertical. Negative angles lean the tops inward. The grip estimate depends on angle and cornering load.',
+  camberR:'Rear wheel tilt from vertical. Negative angles lean the tops inward. Tuning it changes the rear grip estimate in corners.',
+  toeF:'Front wheel direction per side. Positive points the leading edges inward. Toe changes tire scrub and the front grip estimate.',
+  toeR:'Rear wheel direction per side. Positive is toe-in. More toe can cost straight-line speed through tire scrub.',
+  rideF:'Front floor height at rest. Changes ground clearance, center of gravity and the effective floor downforce in aero models.',
+  rideR:'Rear floor height at rest. Relative to front height it sets static rake. It also changes the center of gravity and floor performance.',
   efficiency:'Share of fuel energy converted into engine output. Higher efficiency delivers more power at the same fuel flow.',
   boost:'Maximum electric power the motor can add at once. A higher cap can improve acceleration if enough energy and grip are available.',
   energy:'Electrical energy available for one lap. A larger budget allows more assistance on straights and gentle bends, up to the power cap.',
@@ -43,13 +49,16 @@ export function coverage(system,level){
       if(level===4)return ['Springs, anti-roll bars, compression and rebound damping, bump stops and four unsprung masses.','Road bumps, linkage geometry, damper heating and hard travel limits.'];
       if(level<2)return [level===0?'The car acts as a single mass.':'Load shifts between the two axles as speed changes.','Springs, anti-roll bars and body motion. Switch to Full car to include them.'];
       return ['Wheel rates affect pitch. Together with anti-roll bars, they set body roll and the split of cornering loads.','Damper response, bumps and suspension travel limits.'];
+    case 'Alignment':
+      if(level<2)return ['Standard grip and mass settings.','Camber, toe and ride height. Switch to Full car or higher to include them.'];
+      return ['Static wheel angles, ride height, toe drag and an approximate grip response to cornering load.','Measured camber curves, bump steer and suspension linkage motion.'];
     case 'Engine':
       return ['Eight gears, fuel flow limits and electric boost from a one-lap energy budget.','Energy recovery, shift delays and engine temperatures.'];
     case 'Aero':
       if(level<3)return ['Base drag increases with the square of speed.','Wing drag, downforce and aero balance. Switch to Full car + aero to include them.'];
       return ['Speed and wing angle set drag and downforce. Aero balance splits downforce between axles.','Active wings, wind and changes in airflow with ride height.'];
     case 'Tires & brakes':
-      if(level===4)return ['Vertical tire compliance, load-sensitive combined slip, force buildup over distance and brake bias.','Wheel spin dynamics, tire wear, temperatures, camber and brake fade.'];
+      if(level===4)return ['Vertical tire compliance, load-sensitive combined slip, force buildup over distance and brake bias.','Wheel spin dynamics, tire wear, temperatures, dynamic camber and brake fade.'];
       if(level===0)return ['Acceleration, braking and cornering share one grip limit.','Individual tire loads, brake bias, temperature and wear.'];
       return [level===1?'Grip varies with axle load. Brake bias splits braking force between axles.':'Grip varies with each tire’s load. Turning leaves less grip for braking or acceleration.',
         level===1?'Left-to-right load differences, tire wear and heat.':'Tire wear, temperature changes and brake fade.'];

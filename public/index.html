@@ -15,8 +15,9 @@
     <div class="wordmark"><svg viewBox="0 0 58 36" aria-hidden="true"><g transform="translate(15) skewX(-23)" fill="currentColor">
       <path d="M0 0h14v12H0zM28 0h14v12H28zM14 12h14v12H14zM0 24h14v12H0zM28 24h14v12H28z"/>
     </g></svg>Motorsports Sim</div>
-    <nav aria-label="Workspace"><button id="circuit" aria-pressed="true">Circuit</button><button id="garage" aria-pressed="false">Garage · 3D</button></nav>
+    <nav aria-label="Workspace"><button id="circuit" aria-pressed="true">Circuit</button><button id="garage" aria-pressed="false">Garage · 3D</button><button id="compareTab" aria-pressed="false">Compare</button><button id="season" aria-haspopup="dialog">Season</button></nav>
     <div class="settings">
+      <label id="venueSelect"><span id="trackName"></span><span class="chevron"></span><select id="venueMenu" aria-label="2027 circuit"></select></label>
       <div class="picker">
         <button id="theme" aria-label="Choose color palette" aria-expanded="false" aria-controls="choices" title="Color palette">
           <span class="sample"></span><span class="chevron"></span>
@@ -41,6 +42,7 @@
     </label>
     <div><small>Sim lap</small><b id="lapTime">—</b></div>
     <div><small>Speed</small><b><i id="light"></i><span id="speed">—</span> km/h</b></div>
+    <div id="driveState" class="drive" data-state="coast">Coast</div>
     <div class="force"><small>Lateral</small><b id="lat">—</b></div>
     <div class="secondary"><small>Longitudinal</small><b id="lon">—</b></div>
     <div class="secondary"><small>Gear</small><b id="gear">—</b></div>
@@ -68,6 +70,13 @@
       </svg>
       <div id="landmark" aria-hidden="true"></div>
     </div>
+    <section id="overlay" hidden>
+      <div class="study-heading"><h2>Lap comparison</h2><button class="minor" id="plotMode">Show time gaps</button></div>
+      <div id="chartTitles" class="plotTitle"><span>Elapsed time · s</span><span id="plotDistance"></span></div>
+      <canvas id="timing" aria-label="Overlaid time traces for all five vehicle models. Use the lap slider to compare at the same location."></canvas>
+      <div class="plotTitle"><span>Start</span><span id="plotEnd"></span></div>
+      <div id="legends" aria-live="off"><div class="plotHead"><span>Model</span><span>Elapsed</span><span>Speed</span><span>State</span><span>Lap</span></div></div>
+    </section>
     <section id="follow" aria-label="Racing line">
       <div class="lineTitle">
         <h2>Racing line</h2>
@@ -83,11 +92,11 @@
         <button id="reference" aria-pressed="false">Centerline</button>
       </div>
     </section>
-    <p id="error" role="alert" hidden>Unable to load Suzuka. <a href="./">Retry</a></p>
+    <p id="error" role="alert" hidden>Unable to load this circuit. <a href="./">Retry</a></p>
     <section id="workbench" hidden>
       <div class="analysis">
         <div class="study-heading">
-          <div><small class="eyebrow">Suzuka · <span id="lineMode"></span></small><h2>Vehicle setup</h2></div>
+          <div><small class="eyebrow"><span id="setupTrack">Suzuka</span> · <span id="lineMode"></span></small><h2>Vehicle setup</h2></div>
           <button id="export" class="minor">Export lap ↓</button>
         </div>
         <div id="visual">
@@ -95,6 +104,10 @@
           <div id="angles" aria-label="Car camera">
             <button data-camera="orbit" aria-pressed="true">Orbit</button><button data-camera="side">Side</button><button data-camera="front">Front</button><button data-camera="top">Top</button><button data-camera="chase">Chase</button>
           </div>
+        </div>
+        <div id="pose">
+          <span>Ride F / R <b id="rideOut"></b></span><span>Roll <b id="rollOut"></b></span><span>Pitch <b id="pitchOut"></b></span><span>Steer <b id="steerOut"></b></span>
+          <button id="amplify" aria-pressed="false" title="Double changes in ride height, pitch, roll and steering for inspection only">Motion 1×</button>
         </div>
         <div id="insight"></div>
         <section id="cornerData" hidden aria-label="Transient wheel telemetry">
@@ -114,7 +127,7 @@
             <path id="line" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/>
             <path id="cursor" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke" d="M0 0V160"/>
           </svg>
-          <div class="plotTitle"><span>0 km</span><span id="readout"></span><span>5.807 km</span></div>
+          <div class="plotTitle"><span>0 km</span><span id="readout"></span><span id="traceTotal">5.807 km</span></div>
         </div>
         <div id="study" hidden>
           <div id="report" aria-live="polite"></div>
@@ -123,6 +136,7 @@
         </div>
       </div>
       <aside>
+        <div id="editMode"><button id="editTrack" aria-pressed="true">Track setup</button><button id="editBase" aria-pressed="false">Base design</button></div>
         <div id="systems" aria-label="Subsystems"></div>
         <div id="coverage" aria-live="polite" aria-atomic="true">
           <p><strong>Modeled</strong> <span id="included"></span></p>
@@ -131,6 +145,7 @@
         <div id="fields"></div>
         <p id="hint"></p>
         <div class="actions"><button class="primary" id="optimize">Optimize lap</button><button class="minor" id="restore">Reset setup</button></div>
+        <button id="allTracks" class="minor">Optimize all 24 tracks ↗</button>
         <div class="fine"><span id="status"></span> · <a href="https://github.com/brysonjones/motorsports-sim/blob/main/docs/engine.md" target="_blank" rel="noopener">2027 assumptions ↗</a></div>
       </aside>
     </section>
@@ -153,6 +168,23 @@
       </select>
     </label>
   </footer>
+  <dialog id="seasonDialog" aria-labelledby="seasonTitle">
+    <div class="study-heading"><h2 id="seasonTitle">2027 season</h2><button id="dismissSeason" aria-label="Close season">✕</button></div>
+    <div id="seasonModel" class="eyebrow"></div>
+    <p>One shared design. Each circuit gets a setup within the limits shown in the Garage. The search minimizes the sum of one lap per circuit.</p>
+    <div class="seasonActions"><button id="seasonStart" class="primary">Optimize season</button><button id="seasonApply" class="primary" hidden>Apply all 24</button><button id="seasonExport" class="minor" hidden>Export JSON ↓</button></div>
+    <progress id="seasonProgress" max="24" value="0"></progress>
+    <div id="seasonReport" role="status"></div>
+    <details id="scoring">
+      <summary>Scoring &amp; track weights</summary>
+      <p>Set a weight of 2 to count a circuit twice in the averages. Weights change the score. Each track still gets its own fastest setup. The worst round and five worst percentage changes use all 24 rounds.</p>
+      <div id="weights"></div>
+      <button class="minor" id="equal">Equal weights</button>
+      <div id="scores" role="status"></div>
+    </details>
+    <div class="seasonScroll"><table><thead><tr><th>Circuit</th><th>Base</th><th>Setup</th><th>Delta</th><th>Changes</th></tr></thead><tbody id="seasonRows"></tbody></table></div>
+    <small>Applying replaces track setups in this tab. Deltas are relative to the shared baseline. <a href="https://github.com/brysonjones/motorsports-sim/blob/main/docs/objectives.md" target="_blank" rel="noopener">Weighting guide ↗</a></small>
+  </dialog>
   <script type="module" src="app.mjs"></script>
 </body>
 </html>

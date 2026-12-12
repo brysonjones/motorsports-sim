@@ -2,7 +2,13 @@
 
 [Pacific](https://motorsports-sim.pages.dev/) · [Grand Prix](https://motorsports-sim.pages.dev/?palette=grand-prix) · [Club Green](https://motorsports-sim.pages.dev/?palette=club-green)
 
-An interactive circuit viewer for motorsports simulations. The first prototype traces Suzuka's Grand Prix layout with a single dot. Four quasi-steady simulations and a [transient suspension and tire model](https://motorsports-sim.pages.dev/?view=garage&model=transient) provide a variable-speed lap, including combined tire forces and optional downforce. In the Garage, select a subsystem, adjust a slider and check the values the optimizer may vary. Compare the fastest evaluated setup, then apply or export it. These are illustrative predictions. Read the [engineering plan, sources and 2027 rules coverage](docs/engine.md).
+An interactive circuit viewer for motorsports simulations. Choose from all 24 rounds of the 2027 calendar, starting at Suzuka. Four quasi-steady simulations and a [transient suspension and tire model](https://motorsports-sim.pages.dev/?view=garage&model=transient) provide a variable-speed lap, including combined tire forces and optional downforce. In the Garage, select a subsystem, adjust a slider and check the values the optimizer may vary. Compare the fastest evaluated setup, then apply or export it. These are illustrative predictions. Read the [engineering plan, sources and 2027 rules coverage](docs/engine.md).
+
+## Season studies
+
+Use [Garage](https://motorsports-sim.pages.dev/?view=garage) to edit the shared **Base design** or adjust the current **Track setup** within [bounded ranges](docs/engine.md#baseline-and-track-setup). [Season](https://motorsports-sim.pages.dev/?view=season) searches one setup per circuit, holding that design fixed. Review the time and edits for each venue before applying the set in this tab. Expand **Scoring & track weights** to rescore the study, or export the results. See [how objectives and weights affect design selection](docs/objectives.md).
+
+[Compare](https://motorsports-sim.pages.dev/?view=compare) overlays the five model traces against reference distance. Switch to time gaps or scrub the plot to see braking, acceleration and speed at the same station. The [3D transient replay](https://motorsports-sim.pages.dev/?view=garage&model=transient) shows ride height, body roll, pitch and steering.
 
 ## Run locally
 
@@ -12,7 +18,7 @@ Serve the static files with `python3 -m http.server 8000 --directory public`. Op
 
 - Follow the [brand guide](docs/brand.md) and [design skill](.agents/skills/motorsports-brand/SKILL.md). [Brand CSS](public/brand.css) defines the type and palettes.
 - Run `node --test` with Node 20 or later to check colors, route closure and lap timing.
-- Run `node tools/previews.mjs` to build three offline HTML files in `previews/`. Each includes its fonts, track geometry and licenses.
+- Run `npm ci` then `node tools/previews.mjs` to build three offline HTML files in `previews/`. Each includes its fonts, track geometry and licenses.
 
 ## Cloudflare Pages
 

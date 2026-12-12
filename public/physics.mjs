@@ -5,6 +5,7 @@ export const models=['Point mass','Bicycle','Full car','Full car + aero','Transi
 export const defaults=Object.freeze({
   damperF:5.6,damperR:5.1,rebound:1.35,unsprung:26,bump:32,
   radial:310,cornering:50,longitudinal:68,relax:.55,
+  rideF:65,rideR:75,toeF:-.08,toeR:.12,camberF:-3,camberR:-1.8,
   mass:784, front:45, wheelbase:3340, cg:295, track:1580,
   springF:185, springR:155, barF:60, barR:35,
   grip:1.84, sensitivity:.12, bias:58,
@@ -57,17 +58,24 @@ export function road(points,length=5807,n=720) {
 }
 
 export function vehicle(c,level) {
-  const m=c.mass,f=c.front/100,h=c.cg/1000,t=c.track/1000,L=c.wheelbase/1000;
+  const m=c.mass,f=c.front/100,h=(c.cg+(level>=2?(c.rideF+c.rideR-140)/2:0))/1000,t=c.track/1000,L=c.wheelbase/1000;
   const kf=500*c.springF*t*t+c.barF*1000, kr=500*c.springR*t*t+c.barR*1000;
   const rollAxis=.045*f+.075*(1-f);
   // Effective force areas. Illustrative drag polar, no active wing state.
-  const cl=level>=3?c.floor+.105*c.wing:0;
+  const cl=level>=3?c.floor*(1-.00045*(c.rideF-65)**2-.00025*(c.rideR-75)**2)+.105*c.wing:0;
+  // Illustrative response around the original reference alignment, not tire test data.
+  const alignment=(camber,toe,refCamber,refToe)=>{
+    const a=camber-refCamber,b=toe-refToe;
+    return [1-.04*a*a-.60*b*b,-.045*a+.24*b];
+  };
+  const front=alignment(c.camberF,c.toeF,-3,-.08),rear=alignment(c.camberR,c.toeR,-1.8,.12);
+  const scrub=level>=2?65*(c.toeF**2+c.toeR**2-.0208):0;
   const cd=c.drag+(level>=3?.00092*c.wing**2:0);
   const aeroF=c.balance/100;
   const mu=c.grip, exp=c.sensitivity;
   const cap=z=>mu*z*Math.pow(Math.max(z,200)/2000,-exp);
   function forces(v,k,ax=0,effects,i) {
-    const q=.5*1.2*v*v, down=q*cl, drag=q*cd+.014*m*g+(effects?effects.loss[i]*v*v:0);
+    const q=.5*1.2*v*v, down=q*cl, drag=q*cd+.014*m*g+scrub+(effects?effects.loss[i]*v*v:0);
     const ay=v*v*k, fy=m*ay;
     const shift=level?m*ax*h/L:0;
     const F=m*g*f+down*aeroF-shift, R=m*g+down-F;
@@ -75,8 +83,11 @@ export function vehicle(c,level) {
     const df=level>=2?clamp((fy*f*.045+elastic*kf/(kf+kr))/t,-F/2,F/2):0;
     const dr=level>=2?clamp((fy*(1-f)*.075+elastic*kr/(kf+kr))/t,-R/2,R/2):0;
     const fl=F/2+df,fr=F/2-df,rl=R/2+dr,rr=R/2-dr;
-    const cf=level?(cap(fl)+cap(fr))*(effects?effects.front[i]:1):mu*m*g*f;
-    const cr=level?(cap(rl)+cap(rr))*(effects?effects.rear[i]:1):mu*m*g*(1-f);
+    const transfer=level>=2?Math.min(1,Math.abs(ay)/40)-.45:0;
+    const frontScale=level>=2?front[0]+front[1]*transfer:1;
+    const rearScale=level>=2?rear[0]+rear[1]*transfer:1;
+    const cf=level?frontScale*(cap(fl)+cap(fr))*(effects?effects.front[i]:1):mu*m*g*f;
+    const cr=level?rearScale*(cap(rl)+cap(rr))*(effects?effects.rear[i]:1):mu*m*g*(1-f);
     const yf=fy*f,yr=fy-yf;
     const lateral=Math.min(cf-Math.abs(yf),cr-Math.abs(yr));
     const xf=1.06*Math.sqrt(Math.max(0,cf*cf-yf*yf));
@@ -84,7 +95,7 @@ export function vehicle(c,level) {
     const brake=level?Math.min(xf/(c.bias/100),xr/(1-c.bias/100)):xf+xr;
     const drive=level?xr:xf+xr;
     const steer=level?Math.atan(k*L)+yf/(22*F)-yr/(24*R):0;
-    return {fl,fr,rl,rr,ay,steer,roll:elastic/(kf+kr),pitch:level>=2?shift*(1/c.springF+1/c.springR)/2000/L:0,
+    return {fl,fr,rl,rr,frontScale,rearScale,ay,steer,roll:elastic/(kf+kr),pitch:level>=2?shift*(1/c.springF+1/c.springR)/2000/L:0,
       lateral,brake,drive,down,drag};
   }
   return {forces,cl,cd,kf,kr};

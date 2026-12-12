@@ -4,7 +4,7 @@ const g=9.80665;
 export const corners=['fl','fr','rl','rr'];
 const limit=(x,a,b)=>Math.min(b,Math.max(a,x));
 export function suspension(c){
-  const f=c.front/100, L=c.wheelbase/1000, h=c.cg/1000, t=c.track/1000;
+  const f=c.front/100, L=c.wheelbase/1000, h=(c.cg+(c.rideF+c.rideR-140)/2)/1000, t=c.track/1000;
   const unsprung=c.unsprung, sprung=c.mass-4*unsprung;
   const Iroll=sprung*.56**2, Ipitch=sprung*1.32**2;
   const x=[-L*(1-f),-L*(1-f),L*f,L*f], y=[t/2,-t/2,t/2,-t/2];
@@ -83,13 +83,14 @@ export function transient(lap,c,record=false,maxStep=.002){
     for(let axle=0;axle<2;axle++){
       const start=axle*2;
       const Fx=axle?drive-frontX:frontX, Fy=c.mass*z.ay*(axle?1-f:f);
-      const sumCap=Math.max(1,capacity(car.load[start],c)+capacity(car.load[start+1],c));
+      const scaleGrip=axle?z.rearScale:z.frontScale;
+      const sumCap=Math.max(1,scaleGrip*(capacity(car.load[start],c)+capacity(car.load[start+1],c)));
       peak=Math.max(peak,Math.hypot(Fx/1.06,Fy)/sumCap);
       let staticCap=0,effective=0,slip=0;
       for(let j=start;j<start+2;j++){
         const name=corners[j],state=tires[j],Fz=car.load[j];
-        staticCap+=capacity(z[name],c);
-        const maxY=capacity(Fz,c),maxX=maxY*1.06,fraction=maxY/sumCap;
+        staticCap+=scaleGrip*capacity(z[name],c);
+        const maxY=scaleGrip*capacity(Fz,c),maxX=maxY*1.06,fraction=maxY/sumCap;
         const stiffness=Math.pow(Math.max(Fz,100)/2000,.86);
         const Cy=c.cornering*1000*stiffness,Cx=c.longitudinal*1000*stiffness;
         // Invert the brush curve for a target slip, then track that request with lag.

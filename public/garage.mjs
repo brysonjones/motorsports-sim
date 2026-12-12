@@ -1,5 +1,6 @@
+import {seasonPanel} from './calendar-ui.mjs';
 import {explanations,coverage} from './help.mjs';
-import {systems,tunable,fields,snap} from './study.mjs';
+import {systems,tunable,fields,adjustments,bounds,adjusted} from './study.mjs';
 import {models,clock,defaults,vehicle} from './physics.mjs';
 const $=id=>document.getElementById(id);
 function save(name,data,type='application/json'){
@@ -7,9 +8,26 @@ function save(name,data,type='application/json'){
   a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 }
-export function garage(route,update,seek) {
+export function garage(route,update,seek,store,calendar,widths) {
+  const {book}=store;
+  let design=false;
+  const showMode=on=>{
+    clear();design=on;
+    $('editTrack').setAttribute('aria-pressed',!on);
+    $('editBase').setAttribute('aria-pressed',on);
+    $('restore').textContent=on?'Reset design':'Reset setup';
+    update(on?{...book.base}:store.get());
+  };
+  $('editBase').onclick=()=>showMode(true);
+  $('editTrack').onclick=()=>showMode(false);
   let config,level,result,system='Chassis',worker,study,preview=false,seed,base;
-  let renderer,loading,frame,telemetryKey,last=0;
+  let renderer,loading,frame,telemetryKey,last=0,gain=1,average=0;
+  $('amplify').onclick=()=>{
+    gain=gain===1?2:1;
+    $('amplify').textContent='Motion '+gain+'×';
+    $('amplify').setAttribute('aria-pressed',gain===2);
+    if(frame)renderer?.frame(...frame);
+  };
   async function showCar(){
     if(loading)return;
     loading=true;
@@ -43,10 +61,13 @@ export function garage(route,update,seek) {
     $('cornerData').querySelector('tbody').append(tr);
     return tr.cells;
   });
-  const checked=new Set(tunable(4));
-  const keys=()=>tunable(level).filter(k=>checked.has(k));
+  const checked=new Set(book.checked??tunable(4));
+  const setupKeys=()=>tunable(level).filter(k=>adjustments[k]&&checked.has(k));
+  const keys=()=>design?tunable(level).filter(k=>checked.has(k)):setupKeys();
+  seasonPanel(calendar,widths,store,()=>({level,keys:setupKeys(),fast:!!route.paths}),()=>showMode(false),save);
   const params=()=>preview?seed:config;
   function view(open){
+    $('overlay').hidden=true;$('compareTab').setAttribute('aria-pressed','false');
     document.body.classList.toggle('design',open);
     document.querySelector('.poster').hidden=open;
     $('workbench').hidden=!open;
@@ -59,7 +80,8 @@ export function garage(route,update,seek) {
     }
     window.scrollTo(0,0);
     if(open)showCar();
-    if(result)update(config,false);
+    if(!open&&design)showMode(false);
+    else if(result)update(config,false);
   }
   $('circuit').onclick=()=>view(false);
   $('garage').onclick=()=>view(true);
@@ -75,8 +97,8 @@ export function garage(route,update,seek) {
     $('optimize').disabled=!!worker||!keys().length;
   }
   function edit(key,value,rebuild=false){
-    const c={...config,[key]:snap(key,value)};
-    clear();update(c,rebuild);
+    const c={...config,[key]:adjusted(key,value,design?null:book.base)};
+    clear();store.store(c,design);update(c,rebuild);
   }
   let openHelp;
   function dismissHelp(){
@@ -98,6 +120,7 @@ export function garage(route,update,seek) {
     tip.setAttribute('role','tooltip');
     tip.hidden=true;
     tip.textContent=explanations[k];
+    if(!design)tip.textContent+=adjustments[k]?' Track range '+bounds(k,book.base).join('–')+' '+fields[k][1]+'.':' Shared across the season. Edit in Base design.';
     if(level<required)tip.textContent+=' Requires '+models[required]+(required<3?' or higher.':'.');
     for(const control of [button,slider,...row.querySelectorAll('input')])
       control.setAttribute('aria-describedby',tip.id);
@@ -132,7 +155,7 @@ export function garage(route,update,seek) {
   });
   document.addEventListener('keydown',e=>{if(e.key==='Escape')dismissHelp()});
   window.addEventListener('resize',dismissHelp);
-  window.addEventListener('scroll',dismissHelp,{passive:true});
+  document.addEventListener('scroll',dismissHelp,{passive:true,capture:true});
   function panel(){
     dismissHelp();
     const [included,excluded]=coverage(system,level);
@@ -141,11 +164,13 @@ export function garage(route,update,seek) {
     for(const b of $('systems').children)b.setAttribute('aria-pressed',b.textContent===system);
     $('fields').replaceChildren();
     const c=config;
-    let disabled=0;
-    for(const [k,[label,unit,min,max,step,required,variable]] of Object.entries(systems[system])){
+
+    for(const [k,[label,unit,,,step,required,variable]] of Object.entries(systems[system])){
       if(required===4 && level<4)continue;
-      const available=level>=required;
-      if(!available)disabled++;
+      const [min,max]=bounds(k,design?null:book.base);
+      const shared=!adjustments[k];
+      const available=level>=required&&(design||!shared);
+
       const row=document.createElement('div');row.className='param'+(available?'':' off');
       const check=variable?'<input type="checkbox" id="free-'+k+'" aria-label="Optimize '+label+'">':'';
       row.innerHTML='<label>'+check+label+'</label><span><input type="number" id="value-'+k+'" aria-label="'+label+' value"> '+unit+'</span>';
@@ -159,20 +184,29 @@ export function garage(route,update,seek) {
       slider.oninput=()=>{input.value=slider.value;paint();edit(k,slider.valueAsNumber)};
       input.onchange=()=>{
         const val=Number.isFinite(input.valueAsNumber)?input.valueAsNumber:params()[k];
-        input.value=slider.value=snap(k,val);paint();edit(k,val);
+        input.value=slider.value=adjusted(k,val,design?null:book.base);paint();edit(k,val);
       };
       if(variable){
         const box=row.querySelector('input');
         box.checked=available && checked.has(k);box.disabled=!available;
         box.onchange=()=>{
           if(box.checked)checked.add(k);else checked.delete(k);
+          book.checked=[...checked];store.save();
           const original=config;clear();update(original,false);
         };
       }
       addHelp(row,k,label,required,slider);
+      if(!design&&shared){
+        const tag=document.createElement('small');tag.className='fixedTag';tag.textContent='Shared';row.lastChild.before(tag);
+      }
       $('fields').append(row,slider);
+      if(!design&&shared)slider.hidden=true;
+      if(!design&&!shared){
+        const limits=document.createElement('div');limits.className='limits';
+        limits.textContent=min+' – '+max+' '+unit+' · Base '+book.base[k];$('fields').append(limits);
+      }
     }
-    $('hint').textContent=disabled?'Dimmed inputs are inactive. Only checked values can change during optimization.':'Only checked values can change during optimization.';
+    $('hint').textContent=design?'Edits change the shared baseline for all 24 circuits. Checked values can vary in a one-lap design study.':'Shared values stay fixed. Checked setup values can vary within the ranges shown.';
     status();
   }
   for(const name of Object.keys(systems)){
@@ -182,6 +216,7 @@ export function garage(route,update,seek) {
   function refresh(c,l,r,rebuild=true){
     if(l===4 && level!==undefined && level!==4 && system==='Chassis')system='Suspension';
     config=c;level=l;result=r;
+    average=r.samples.reduce((total,z)=>total+(l===4?z.heave*1000:z.down/(2*(c.springF+c.springR))),0)/r.samples.length;
     $('cornerData').hidden=l!==4;
     if(l===4){
       const peak=Math.max(...r.samples.map(z=>z.peakDemand));
@@ -206,6 +241,7 @@ export function garage(route,update,seek) {
     const values={
       Chassis:[['Peak speed',Math.round(result.peak*3.6)+' km/h'],['Lateral',g('ay')],['Steering',level?deg('steer'):'—']],
       Suspension:[['Body roll',level>=2?deg('roll'):'—'],['Pitch',level>=2?deg('pitch'):'—'],['Front roll share',level>=2?(100*car.kf/(car.kf+car.kr)).toFixed(1)+'%':'—']],
+      Alignment:[['Front camber',level>=2?config.camberF+'°':'—'],['Rear camber',level>=2?config.camberR+'°':'—'],['Static rake',level>=2?(config.rideR-config.rideF)+' mm':'—']],
       Engine:[['Engine speed',z('rpm')+' rpm'],['Electric',z('dc')+' kW'],['Lap use',result.energy.toFixed(2)+' MJ']],
       Aero:[['Downforce',z('down')+' N'],['Aero drag',Math.round(.6*read('v')**2*car.cd)+' N'],['Downforce area',car.cl.toFixed(2)+' m²']],
       'Tires & brakes':[['Front L / R',z('fl')+' / '+z('fr')+' N'],['Rear L / R',z('rl')+' / '+z('rr')+' N'],['Longitudinal',g('ax')]]
@@ -236,16 +272,16 @@ export function garage(route,update,seek) {
   }
   $('trace').onpointerdown=e=>{$('trace').setPointerCapture(e.pointerId);point(e)};
   $('trace').onpointermove=e=>{if($('trace').hasPointerCapture(e.pointerId))point(e)};
-  $('restore').onclick=()=>{clear();checked.clear();tunable(4).forEach(k=>checked.add(k));update({...defaults})};
+  $('restore').onclick=()=>{clear();checked.clear();tunable(4).forEach(k=>checked.add(k));book.checked=[...checked];const c=design?{...defaults}:{...book.base};store.store(c,design);update(c)};
   $('export').onclick=()=>{
     const cols=Object.keys(result.samples[0]);
-    save('suzuka-lap.csv',[cols.join(','),...result.samples.map(z=>cols.map(k=>z[k]).join(','))].join('\n'),'text/csv');
+    save(route.slug+'-lap.csv',[cols.join(','),...result.samples.map(z=>cols.map(k=>z[k]).join(','))].join('\n'),'text/csv');
   };
   $('optimize').onclick=()=>{
     const start=params();clear();update(start);
     seed={...config};base=result;
     $('study').hidden=false;$('decide').hidden=true;$('study').querySelector('details').hidden=true;
-    $('report').textContent=route.paths?'Optimizing lines and vehicle setups…':'Running Suzuka laps…';
+    $('report').textContent=route.paths?'Optimizing lines and vehicle setups…':'Running laps…';
     $('optimize').disabled=true;
     const w=worker=new Worker(new URL('./search.mjs',import.meta.url),{type:'module'});
     w.onerror=()=>{clear();$('study').hidden=false;$('report').textContent='Search failed. Reload and retry.';status()};
@@ -273,24 +309,33 @@ export function garage(route,update,seek) {
       $('preview').textContent='Replay best';
       if(innerWidth<=760)$('study').scrollIntoView({block:'center'});
     };
-    w.postMessage({route,config:seed,level,keys:keys()});
+    w.postMessage({route,config:seed,level,keys:keys(),base:design?null:book.base});
   };
   $('preview').onclick=()=>{
     preview=!preview;
     $('preview').textContent=preview?'View baseline':'Replay best';
     update(preview?study.best:seed);
   };
-  $('apply').onclick=()=>{const winner=study.best;clear();update(winner)};
-  $('download').onclick=()=>save('suzuka-study.json',JSON.stringify({
-    circuit:'Suzuka',meters:route.length,stations:route.n,model:models[level],
+  $('apply').onclick=()=>{const winner=study.best;clear();store.store(winner,design);update(winner)};
+  $('download').onclick=()=>save(route.slug+'-study.json',JSON.stringify({
+    circuit:route.name,meters:route.length,stations:route.n,model:models[level],
     line:route.paths?'Optimized':'Centerline',solver:level===4?'Transient-1':'QSS-2',rules:'2027-C05 partial',seed,...study
   },null,2));
   function tick(lap,z,interp){
     if($('workbench').hidden)return;
     const x=lap*route.n,i=Math.min(Math.floor(x),route.n-1);
     const travel=result.samples[i].travel+(x-i)*((result.samples[i+1]?.travel??result.travel)-result.samples[i].travel);
-    frame=[config,lap*route.length,interp,travel];
+    const heave=level===4?interp('heave')*1000:interp('down')/(2*(config.springF+config.springR));
+    const pitch=interp('pitch'), f=config.front/100;
+    const front=(level>=2?config.rideF:65)-heave+pitch*config.wheelbase*(1-f);
+    const rear=(level>=2?config.rideR:75)-heave-pitch*config.wheelbase*f;
+    const query=k=>k==='pose'?{front,rear,average,gain,heave,braking:$('driveState').dataset.state==='brake',
+      toeF:level>=2?config.toeF:0,toeR:level>=2?config.toeR:0,camberF:level>=2?config.camberF:0,camberR:level>=2?config.camberR:0}:interp(k);
+    frame=[config,lap*route.length,query,travel];
     if(performance.now()-last>30||telemetryKey===null||$('play').title!=='Pause'){
+      $('rideOut').textContent=level>=2?front.toFixed(1)+' / '+rear.toFixed(1)+' mm':'—';
+      for(const [id,key] of [['pitchOut','pitch'],['rollOut','roll'],['steerOut','steer']])
+        $(id).textContent=level>=(key==='steer'?1:2)?(interp(key)*180/Math.PI).toFixed(2)+'°':'—';
       renderer?.frame(...frame);metrics(interp);last=performance.now();
     }
     $('cursor').setAttribute('transform','translate('+lap*1000+' 0)');

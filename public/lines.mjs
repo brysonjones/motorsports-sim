@@ -4,17 +4,19 @@ export function sample(a,x){
   const i=Math.floor(x),j=((i%a.length)+a.length)%a.length;
   return a[j]+(a[(j+1)%a.length]-a[j])*(x-i);
 }
-export function prepare(track,csv){
-  const raw=csv.trim().split(/\r?\n/).slice(1).map(s=>s.split(',').map(Number));
+export function prepare(track,csv,profile){
+  const raw=csv?csv.trim().split(/\r?\n/).slice(1).map(s=>s.split(',').map(Number)):null;
   const {n,X,Y}=track;
   // Circular least-squares alignment against the map offsets the CSV start by 47 rows.
   function width(column){
-    const p=raw.map(row=>row[column]);
+    if(!raw&&!profile)return new Array(n).fill(6);
+    const p=raw?raw.map(row=>row[column]):profile.map(row=>row[column-2]);
     return Array.from({length:n},(_,i)=>{
-      const u=i*raw.length/n+47;
+      const u=i*p.length/n+(raw?47:0);
       return (sample(p,u-1)+2*sample(p,u)+sample(p,u+1))/4;
     });
   }
+  track.assumedWidth=!raw&&!profile;
   track.right=width(2);track.left=width(3);
   track.normals=X.map((x,i)=>{
     const a=(i+n-1)%n,b=(i+1)%n,dx=X[b]-X[a],dy=Y[b]-Y[a];
@@ -88,7 +90,12 @@ export function selectPath(t,solve,refine){
   let best=laps.reduce(fastest);
   // Blend independently fast sectors over ~130 m around low-curvature joins.
   // Always re-solve the complete blended lap so braking can propagate across joins.
-  const cuts=[0,775,1470,1950,2430,2860,3460,4090,4880,5807].map(m=>Math.round(m/t.ds));
+  const cuts=t.name&&t.slug!=='suzuka'?[0,...Array.from({length:8},(_,j)=>{
+    const middle=Math.round(t.n*(j+1)/9);
+    let at=middle;
+    for(let i=middle-18;i<=middle+18;i++)if(Math.abs(t.curvature[i])<Math.abs(t.curvature[at]))at=i;
+    return at;
+  }),t.n]:[0,775,1470,1950,2430,2860,3460,4090,4880,5807].map(m=>Math.round(m*t.n/5807));
   const d=new Float64Array(t.n),sectors=[];
   for(let j=1;j<cuts.length;j++){
     const a=cuts[j-1],b=cuts[j];

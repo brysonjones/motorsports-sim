@@ -6,3 +6,8 @@ Widths estimated by TUM from satellite imagery. The app aligns these width sampl
 suzuka.geojson is the circuit map by Tomislav Bacinger.
 https://github.com/bacinger/f1-circuits/blob/master/circuits/jp-1962.geojson
 MIT. See LICENSE.txt.
+
+calendar.json was assembled from Tomislav Bacinger's f1-circuits.geojson, MIT (LICENSE.txt).
+https://github.com/bacinger/f1-circuits/tree/master
+Coordinates are selected for the 24 rounds of the 2027 calendar. The 11 additional width profiles are paired columns from the TUM racetrack database, realigned to the map and encoded as JSON in calendar.json on 2026-12-12. The profiles remain available under LGPL-3.0. Their original file names are Austin, Budapest, MexicoCity, Montreal, Monza, Sakhir, SaoPaulo, Shanghai, Silverstone, Spa and Spielberg, all with a .csv extension.
+https://github.com/TUMFTM/racetrack-database/tree/master/tracks

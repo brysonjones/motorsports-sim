@@ -1,3 +1,4 @@
+import {build} from 'esbuild';
 // Self-contained review files. The deployed page reads the same resources over HTTP.
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {resolve,join} from 'node:path';
@@ -16,25 +17,20 @@ const css=((await read('brand.css'))+'\n'+await read('ui.css')+await read('studi
   .replace('./fonts/archivo.woff2',await inline('fonts/archivo.woff2','font/woff2'))
   .replace('./fonts/plex-mono.woff2',await inline('fonts/plex-mono.woff2','font/woff2'))
   .replace('grain.png',await inline('grain.png','image/png'));
-const moduleURL=src=>'data:text/javascript;base64,'+Buffer.from(src).toString('base64');
-const lines=await inline('lines.mjs','text/javascript');
-const physics=moduleURL((await read('physics.mjs')).replace('./lines.mjs',lines)
-  .replace('./dynamics.mjs',await inline('dynamics.mjs','text/javascript')));
-const follow=moduleURL((await read('follow.mjs')).replace('./lines.mjs',lines));
-const study=moduleURL((await read('study.mjs')).replace('./physics.mjs',physics));
-const search=moduleURL((await read('search.mjs')).replace('./study.mjs',study));
-const garage=moduleURL((await read('garage.mjs')).replace('./study.mjs',study)
-  .replace('./physics.mjs',physics).replace('./search.mjs',search)
-  .replace('./help.mjs',await inline('help.mjs','text/javascript'))
-  .replace('./car.mjs',await inline('car.mjs','text/javascript')));
-const app=(await read('app.mjs'))
-  .replace('./garage.mjs',garage)
-  .replace('./physics.mjs',physics)
-  .replace('./lines.mjs',lines).replace('./follow.mjs',follow)
-  .replace('./data/Suzuka.csv',await inline('data/Suzuka.csv','text/csv'))
-  .replace('./wheel.mjs',await inline('wheel.mjs','text/javascript'))
-  .replace('./track.mjs',await inline('track.mjs','text/javascript'))
-  .replace('./data/suzuka.geojson',await inline('data/suzuka.geojson','application/json'));
+const bundle=async path=>(await build({
+  entryPoints:[new URL('../public/'+path,import.meta.url).pathname],
+  write:false,bundle:true,format:'esm',minify:true,target:'es2022'
+})).outputFiles[0].text;
+let app=await bundle('app.mjs');
+for(const worker of ['search.mjs','season-worker.mjs']){
+  if(!app.includes('./'+worker))continue;
+  const src='data:text/javascript;base64,'+Buffer.from(await bundle(worker)).toString('base64');
+  app=app.replace('./'+worker,()=>src);
+}
+for(const file of ['data/calendar.json','data/Suzuka.csv']){
+  const data=await inline(file,file.endsWith('csv')?'text/csv':'application/json');
+  app=app.replace('./'+file,()=>data);
+}
 for (const theme of ['grand-prix','club-green','pacific']) {
   const standalone=html.replace('data-palette="pacific"','data-palette="'+theme+'"')
     .replace('</head>',()=>'<style>'+css+'</style></head>')
