@@ -13,7 +13,12 @@ export const systems={
     springF:['Front wheel rate','N/mm',100,280,5,2,true],
     springR:['Rear wheel rate','N/mm',100,280,5,2,true],
     barF:['Front anti-roll','kNm/rad',10,100,5,2,true],
-    barR:['Rear anti-roll','kNm/rad',10,100,5,2,true]
+    barR:['Rear anti-roll','kNm/rad',10,100,5,2,true],
+    damperF:['Front damping','kNs/m',2,10,.1,4,true],
+    damperR:['Rear damping','kNs/m',2,10,.1,4,true],
+    rebound:['Rebound ratio','×',1,1.8,.05,4,true],
+    bump:['Bump stop gap','mm',15,55,1,4,true],
+    unsprung:['Unsprung mass','kg',20,38,1,4]
   },
   Engine:{
     efficiency:['Thermal efficiency','%',41,52,.5,0],
@@ -30,7 +35,11 @@ export const systems={
   'Tires & brakes':{
     grip:['Reference friction','μ',1.35,2.1,.01,0],
     sensitivity:['Load exponent','',.05,.20,.01,1],
-    bias:['Front brake bias','%',48,68,.5,1,true]
+    bias:['Front brake bias','%',48,68,.5,1,true],
+    radial:['Vertical stiffness','N/mm',210,430,5,4],
+    cornering:['Cornering stiffness','kN/rad',30,72,1,4],
+    longitudinal:['Drive stiffness','kN',38,90,1,4],
+    relax:['Relaxation length','m',.15,1.8,.05,4]
   }
 };
 export const fields=Object.assign({},...Object.values(systems));
@@ -51,20 +60,22 @@ export function optimize(track,config,level,keys,onProgress=()=>{}){
     const id=keys.map(k=>candidate[k]).join('/');
     if(seen.has(id)||screen(candidate).length)return;
     seen.add(id);
-    const t=simulate(track,candidate,level).seconds;
-    history.push({seconds:t,setup:candidate});
-    if(t<seconds){seconds=t;best=candidate}
-    if(history.length%8===0)onProgress(history.length,seconds);
+    const lap=simulate(track,candidate,level),t=lap.seconds;
+    const eligible=level!==4||lap.peakDemand<=100;
+    history.push({seconds:t,setup:candidate,eligible,peakDemand:lap.peakDemand});
+    if(eligible && t<seconds){seconds=t;best=candidate}
+    if(history.length%(level===4?2:8)===0)onProgress(history.length,seconds);
   }
   evaluate(best);
   // Deterministic low-discrepancy coverage followed by shrinking coordinate steps.
-  const primes=[2,3,5,7,11,13,17,19,23,29,31,37,41];
+  const primes=[2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53];
   function radical(i,b){
     let s=0,r=1/b;
     while(i){s+=i%b*r;i=Math.floor(i/b);r/=b}
     return s;
   }
-  for(let i=1;i<=64;i++){
+  const trials=level===4?24:64;
+  for(let i=1;i<=trials;i++){
     const sample={...config};
     keys.forEach((k,j)=>{
       const [,,lo,hi]=fields[k];
@@ -72,7 +83,7 @@ export function optimize(track,config,level,keys,onProgress=()=>{}){
     });
     evaluate(sample);
   }
-  for(const scale of [.25,.12,.05,0]){
+  for(const scale of (level===4?[.18,.06,0]:[.25,.12,.05,0])){
     for(const k of keys){
       const [,,lo,hi,step]=fields[k],center=best;
       for(const dir of [-1,1]){
@@ -80,5 +91,6 @@ export function optimize(track,config,level,keys,onProgress=()=>{}){
       }
     }
   }
-  return {best,seconds,history,keys};
+  const excluded=history.filter(r=>!r.eligible).length;
+  return {best,seconds,history,keys,excluded};
 }

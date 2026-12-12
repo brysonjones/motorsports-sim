@@ -1,7 +1,10 @@
+import {transient} from './dynamics.mjs';
 import {selectPath} from './lines.mjs';
 // SI internally. The public setup uses the units printed in the garage.
-export const models=['Point mass','Bicycle','Full car','Full car + aero'];
+export const models=['Point mass','Bicycle','Full car','Full car + aero','Transient'];
 export const defaults=Object.freeze({
+  damperF:5.6,damperR:5.1,rebound:1.35,unsprung:26,bump:32,
+  radial:310,cornering:50,longitudinal:68,relax:.55,
   mass:784, front:45, wheelbase:3340, cg:295, track:1580,
   springF:185, springR:155, barF:60, barR:35,
   grip:1.84, sensitivity:.12, bias:58,
@@ -58,13 +61,13 @@ export function vehicle(c,level) {
   const kf=500*c.springF*t*t+c.barF*1000, kr=500*c.springR*t*t+c.barR*1000;
   const rollAxis=.045*f+.075*(1-f);
   // Effective force areas. Illustrative drag polar, no active wing state.
-  const cl=level===3?c.floor+.105*c.wing:0;
-  const cd=c.drag+(level===3?.00092*c.wing**2:0);
+  const cl=level>=3?c.floor+.105*c.wing:0;
+  const cd=c.drag+(level>=3?.00092*c.wing**2:0);
   const aeroF=c.balance/100;
   const mu=c.grip, exp=c.sensitivity;
   const cap=z=>mu*z*Math.pow(Math.max(z,200)/2000,-exp);
-  function forces(v,k,ax=0) {
-    const q=.5*1.2*v*v, down=q*cl, drag=q*cd+.014*m*g;
+  function forces(v,k,ax=0,effects,i) {
+    const q=.5*1.2*v*v, down=q*cl, drag=q*cd+.014*m*g+(effects?effects.loss[i]*v*v:0);
     const ay=v*v*k, fy=m*ay;
     const shift=level?m*ax*h/L:0;
     const F=m*g*f+down*aeroF-shift, R=m*g+down-F;
@@ -72,8 +75,8 @@ export function vehicle(c,level) {
     const df=level>=2?clamp((fy*f*.045+elastic*kf/(kf+kr))/t,-F/2,F/2):0;
     const dr=level>=2?clamp((fy*(1-f)*.075+elastic*kr/(kf+kr))/t,-R/2,R/2):0;
     const fl=F/2+df,fr=F/2-df,rl=R/2+dr,rr=R/2-dr;
-    const cf=level?cap(fl)+cap(fr):mu*m*g*f;
-    const cr=level?cap(rl)+cap(rr):mu*m*g*(1-f);
+    const cf=level?(cap(fl)+cap(fr))*(effects?effects.front[i]:1):mu*m*g*f;
+    const cr=level?(cap(rl)+cap(rr))*(effects?effects.rear[i]:1):mu*m*g*(1-f);
     const yf=fy*f,yr=fy-yf;
     const lateral=Math.min(cf-Math.abs(yf),cr-Math.abs(yr));
     const xf=1.06*Math.sqrt(Math.max(0,cf*cf-yf*yf));
@@ -101,9 +104,28 @@ export function power(c,v,limit) {
 // Fixed-line quasi-steady flying lap. No assumption that the start is an apex.
 export function simulate(track,c=defaults,level=3) {
   const solve=t=>fixedLap(t,c,level);
-  return track.paths?selectPath(track,solve):solve(track);
+  if(level!==4)return track.paths?selectPath(track,solve):solve(track);
+  function refine(t,seed){
+    let result=seed,prior;
+    for(let pass=0;pass<4;pass++){
+      const effects=transient(result,c);
+      for(let i=0;i<t.n;i++) {
+        for(const key of ['front','rear','loss']){
+          const next=effects[key][i];
+          effects[key][i]=prior ? .55*next+.45*prior[key][i] : next;
+        }
+      }
+      prior=effects;
+      result=fixedLap(t,c,level,effects);
+    }
+    return result;
+  }
+  const best=track.paths?selectPath(track,solve,refine):refine(track,solve(track));
+  transient(best,c,true);
+  best.peakDemand=Math.max(...best.samples.map(z=>z.peakDemand));
+  return best;
 }
-function fixedLap(track,c,level){
+function fixedLap(track,c,level,effects){
   const {n,ds,curvature:K,steps}=track;
   const distance=i=>steps?steps[i]:ds;
   const {forces}=vehicle(c,level);
@@ -113,7 +135,7 @@ function fixedLap(track,c,level){
   // Divide available kJ over eligible metres. Unused allocations are left in the pack.
   const budget=c.energy*1000/(Math.max(1,eligible.reduce((sum,ok,i)=>sum+(ok?distance(i):0),0)));
   for(let i=0;i<n;i++){
-    const holds=u=>{const z=forces(u,K[i]);return z.lateral>=0 && z.drive>=z.drag && power(c,u,eligible[i]?budget:0).force>=z.drag};
+    const holds=u=>{const z=forces(u,K[i],0,effects,i);return z.lateral>=0 && z.drive>=z.drag && power(c,u,eligible[i]?budget:0).force>=z.drag};
     if(holds(max)){v[i]=max;continue}
     let lo=0,hi=max;
     for(let b=0;b<16;b++){
@@ -128,7 +150,7 @@ function fixedLap(track,c,level){
     const motor=power(c,a,eligible[i]?budget:0);
     let low=0,high=(b*b-a*a)/(2*ds);
     const fits=x=>{
-      const z=sign>0 ? forces(a,K[i],x) : forces(Math.sqrt(a*a+2*ds*x),K[j],-x);
+      const z=sign>0 ? forces(a,K[i],x,effects,i) : forces(Math.sqrt(a*a+2*ds*x),K[j],-x,effects,j);
       const available=sign>0?Math.min(z.drive,motor.force)-z.drag:z.brake+z.drag;
       // A modest deceleration may still need propulsion to overcome drag.
       if(sign<0 && z.drag>c.mass*x && z.drive<z.drag-c.mass*x)return false;
@@ -154,7 +176,7 @@ function fixedLap(track,c,level){
   for(let i=0;i<n;i++){
     const a=v[i],b=v[(i+1)%n],dt=2*distance(i)/(a+b),ax=(b-a)/dt;
     time[i+1]=time[i]+dt;
-    const z=forces(a,K[i],ax);
+    const z=forces(a,K[i],ax,effects,i);
     const motor=power(c,a,eligible[i]?budget:0);
     const use=Math.min(motor.dc,Math.max(0,((ax*c.mass+z.drag)*a/950-motor.ice)/.94));
     samples.push({...z,s:i*ds,travel,offset:track.offset?.[i]??0,time:time[i],v:a,ax,gear:motor.gear,rpm:motor.rpm,dc:use,energy});

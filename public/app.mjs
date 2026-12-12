@@ -123,10 +123,12 @@ function run(geo,widths) {
     }
     solve();
   },u=>{play(false);seek(u)});
-  let config={...defaults}, level=3, result, elapsed=0;
+  let config={...defaults}, level=url.searchParams.get('model')==='transient'?4:3, result, elapsed=0;
+  $('model').value=level;
   const studio=garage(route,(c,rebuild=true)=>{config=c;solve(rebuild)},seek);
   function solve(rebuild=true){
     result=simulate(route,config,level);
+    $('modelType').textContent=level===4?'Model · 7 DOF ride':'Model · steady state';
     $('modelName').textContent=models[level];
     $('lapTime').textContent=clock(result.seconds);
     route.current=result.offset;
@@ -134,7 +136,15 @@ function run(geo,widths) {
     studio.refresh(config,level,result,rebuild);
     seek(lap);
   }
-  $('model').onchange=()=>{ config=studio.resetModel(); level=Number($('model').value); solve(); };
+  $('model').onchange=()=>{
+    config=studio.resetModel();level=Number($('model').value);
+    if(location.protocol!=='file:'){
+      const u=new URL(location.href);
+      if(level===4)u.searchParams.set('model','transient');else u.searchParams.delete('model');
+      history.replaceState(null,'',u);
+    }
+    solve();
+  };
   function seek(fraction) {
     lap=fraction;
     const x=lap*route.n,i=Math.min(Math.floor(x),route.n-1);

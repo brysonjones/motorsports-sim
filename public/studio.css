@@ -219,3 +219,18 @@ body:not(.design) .poster {width:min(100%,calc((100svh - 224px)*2.1))}
   body:not(.design) .facts i:first-of-type {display:none}
   body:not(.design) .venue {top:-9%}
 }
+#cornerData {padding-bottom:10px;border-bottom:1px solid var(--line)}
+#cornerData table {width:100%;border-collapse:collapse;text-align:right;font-size:clamp(11px,.92vw,15px);table-layout:fixed}
+#cornerData th {font-weight:500;font-size:.9em;vertical-align:bottom}
+#cornerData td,#cornerData th {padding:4px 0}
+#cornerData thead th {opacity:.76}
+#cornerData th:first-child {text-align:left;width:11%}
+#cornerData tr {border-bottom:1px solid color-mix(in srgb,var(--line) 50%,transparent)}
+#cornerData tbody td:last-child {background:linear-gradient(to right,var(--accent) var(--used),transparent var(--used)) left bottom/100% 2px no-repeat}
+#residual {font:12px/1.4 system-ui,sans-serif;padding-top:6px}
+@media(max-width:500px){
+  #cornerData table {font-size:10px}
+  #cornerData .plotTitle {font-size:11px}
+  #cornerData th:first-child {width:10%}
+  #cornerData th {font-size:9px}
+}

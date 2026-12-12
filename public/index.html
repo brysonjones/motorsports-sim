@@ -33,9 +33,10 @@
     </div>
   </header>
   <section class="instruments" aria-label="Lap simulation">
-    <label class="model"><span><small>Model · steady state</small><b id="modelName">Full car + aero</b></span><span class="chevron"></span>
+    <label class="model"><span><small id="modelType">Model · steady state</small><b id="modelName">Full car + aero</b></span><span class="chevron"></span>
       <select id="model" aria-label="Simulation model">
         <option value="0">Point mass</option><option value="1">Bicycle</option><option value="2">Full car</option><option value="3" selected>Full car + aero</option>
+        <option value="4">Transient</option>
       </select>
     </label>
     <div><small>Sim lap</small><b id="lapTime">—</b></div>
@@ -96,6 +97,14 @@
           </div>
         </div>
         <div id="insight"></div>
+        <section id="cornerData" hidden aria-label="Transient wheel telemetry">
+          <div class="plotTitle"><strong>Wheel telemetry</strong><span id="demand"></span></div>
+          <table>
+            <thead><tr><th>Wheel</th><th>Load<br>N</th><th>Travel<br>mm</th><th>Slip angle<br>deg</th><th>Slip ratio<br>%</th><th>Grip used<br>%</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <div id="residual" hidden></div>
+        </section>
         <div class="graph">
           <div class="plotTitle"><span>Speed · km/h</span><span id="traceKey">Current setup</span></div>
           <svg id="trace" viewBox="0 0 1000 160" preserveAspectRatio="none" role="img" aria-label="Speed over distance. Use the lap position slider to seek.">

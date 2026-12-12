@@ -131,7 +131,7 @@ function build(scene,c,m,shadow){
       const x=front?F:R,z=s*t;
       const pivot=group(root,x,.357,z),spin=group(pivot);
       rubber(spin,m,front?.28:.37);
-      wheels.push({pivot,spin,front});
+      wheels.push({pivot,spin,front,id:(front?'f':'r')+(s>0?'l':'r')});
       for(const height of [.228,.425]){
         for(const end of [-1,1]){
           tube(body,m.carbon,[x+.327*end,height+.018,s*.143],[x,height,z-s*.092],.016);
@@ -239,13 +239,16 @@ export function createCar(element,route){
   function frame(c,s,read,travel){
     rebuild(c);
     distance=s;
-    for(const {pivot,spin,front} of model.wheels){
+    const dynamic=Number.isFinite(read('heave'));
+    for(const {pivot,spin,front,id} of model.wheels){
+      pivot.position.y=.357-(dynamic?read(id+'Wheel'):0);
       if(front)pivot.rotation.y=-read('steer');
       spin.rotation.z=travel/.357;
     }
-    model.body.rotation.x=-read('roll');
+    model.body.rotation.x=read('roll');
     model.body.rotation.z=-read('pitch');
-    model.body.position.y=-read('down')/(2000*(config.springF+config.springR));
+    model.body.position.y=dynamic?-read('heave')+read('pitch')*config.wheelbase/1000*(.5-config.front/100)
+      :-read('down')/(2000*(config.springF+config.springR));
     draw();
   }
   return {frame,view,resize};

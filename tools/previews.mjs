@@ -18,7 +18,8 @@ const css=((await read('brand.css'))+'\n'+await read('ui.css')+await read('studi
   .replace('grain.png',await inline('grain.png','image/png'));
 const moduleURL=src=>'data:text/javascript;base64,'+Buffer.from(src).toString('base64');
 const lines=await inline('lines.mjs','text/javascript');
-const physics=moduleURL((await read('physics.mjs')).replace('./lines.mjs',lines));
+const physics=moduleURL((await read('physics.mjs')).replace('./lines.mjs',lines)
+  .replace('./dynamics.mjs',await inline('dynamics.mjs','text/javascript')));
 const follow=moduleURL((await read('follow.mjs')).replace('./lines.mjs',lines));
 const study=moduleURL((await read('study.mjs')).replace('./physics.mjs',physics));
 const search=moduleURL((await read('search.mjs')).replace('./study.mjs',study));

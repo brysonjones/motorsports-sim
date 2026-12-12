@@ -9,6 +9,15 @@ export const explanations={
   springR:'Force needed to compress the suspension at a rear wheel by 1 mm. A higher rate resists pitch and shifts more roll stiffness rearward.',
   barF:'How strongly the front anti-roll bar resists body roll. Stiffening it shifts more cornering load onto the outside front tire.',
   barR:'How strongly the rear anti-roll bar resists body roll. Stiffening it shifts more cornering load onto the outside rear tire.',
+  damperF:'Resistance to front suspension compression. A higher value slows front travel and changes how quickly tire loads build under braking.',
+  damperR:'Resistance to rear suspension compression. More damping slows rear squat on power and changes how the rear tires load up.',
+  rebound:'Multiplies compression damping when a wheel extends. Higher values slow the return from compression at both axles.',
+  bump:'Compression from static ride height before the progressive bump stop adds extra spring force. A smaller gap engages it sooner.',
+  unsprung:'Mass at each wheel that moves separately from the body. Increasing it reduces the sprung share of the same total mass.',
+  radial:'Vertical tire stiffness. A stiffer tire deflects less under load and changes the frequency of wheel motion.',
+  cornering:'Lateral force per radian of small slip angle at 2 kN vertical load. More stiffness means less slip angle for the same cornering force.',
+  longitudinal:'Drive or braking force per unit of slip ratio at 2 kN vertical load. Higher stiffness reduces the slip needed to transmit force.',
+  relax:'Distance for lateral slip to reach about 63% of a step change. Longer distances delay the tire response when turning in.',
   efficiency:'Share of fuel energy converted into engine output. Higher efficiency delivers more power at the same fuel flow.',
   boost:'Maximum electric power the motor can add at once. A higher cap can improve acceleration if enough energy and grip are available.',
   energy:'Electrical energy available for one lap. A larger budget allows more assistance on straights and gentle bends, up to the power cap.',
@@ -26,10 +35,12 @@ export const explanations={
 export function coverage(system,level){
   switch(system){
     case 'Chassis':
+      if(level===4)return ['Body heave, pitch and roll evolve over time. The wheels move independently in the vertical direction.','Chassis flex, free yaw and driver steering corrections.'];
       if(level===0)return ['Total mass and the forces needed to follow the track.','Axle loads, steering and weight transfer.'];
       if(level===1)return ['Front and rear loads, steering and weight transfer under braking and acceleration.','Left-to-right load transfer and chassis flex.'];
       return ['Four wheel loads, steering and weight transfer in turns and under braking or acceleration.','Chassis flex and the time it takes the car to change direction.'];
     case 'Suspension':
+      if(level===4)return ['Springs, anti-roll bars, compression and rebound damping, bump stops and four unsprung masses.','Road bumps, linkage geometry, damper heating and hard travel limits.'];
       if(level<2)return [level===0?'The car acts as a single mass.':'Load shifts between the two axles as speed changes.','Springs, anti-roll bars and body motion. Switch to Full car to include them.'];
       return ['Wheel rates affect pitch. Together with anti-roll bars, they set body roll and the split of cornering loads.','Damper response, bumps and suspension travel limits.'];
     case 'Engine':
@@ -38,6 +49,7 @@ export function coverage(system,level){
       if(level<3)return ['Base drag increases with the square of speed.','Wing drag, downforce and aero balance. Switch to Full car + aero to include them.'];
       return ['Speed and wing angle set drag and downforce. Aero balance splits downforce between axles.','Active wings, wind and changes in airflow with ride height.'];
     case 'Tires & brakes':
+      if(level===4)return ['Vertical tire compliance, load-sensitive combined slip, force buildup over distance and brake bias.','Wheel spin dynamics, tire wear, temperatures, camber and brake fade.'];
       if(level===0)return ['Acceleration, braking and cornering share one grip limit.','Individual tire loads, brake bias, temperature and wear.'];
       return [level===1?'Grip varies with axle load. Brake bias splits braking force between axles.':'Grip varies with each tire’s load. Turning leaves less grip for braking or acceleration.',
         level===1?'Left-to-right load differences, tire wear and heat.':'Tire wear, temperature changes and brake fade.'];

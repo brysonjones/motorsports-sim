@@ -81,7 +81,7 @@ export function trajectory(t,lateral){
   }
   return {offset,steps,curvature,zones:t.zones,ds,n,length:t.length};
 }
-export function selectPath(t,solve){
+export function selectPath(t,solve,refine){
   const options=[t,...t.paths];
   const laps=options.map(solve);
   const fastest=(a,b)=>a.seconds<=b.seconds?a:b;
@@ -104,7 +104,21 @@ export function selectPath(t,solve){
       d[i]=left.offset[i]*(1-w)+right.offset[i]*w;
     }
   }
-  best=fastest(best,solve(trajectory(t,d)));
-  best.centerSeconds=laps[0].seconds;
+  const blend=trajectory(t,d);
+  const blended=solve(blend);
+  if(refine){
+    // Screen with the aero envelope, then replay the two quickest distinct
+    // alternatives and the reference with time-dependent states.
+    const pool=options.map((track,i)=>({track,lap:laps[i]})).slice(1);
+    pool.push({track:blend,lap:blended});
+    pool.sort((a,b)=>a.lap.seconds-b.lap.seconds);
+    const center=refine(t,laps[0]);
+    best=center;
+    for(const {track,lap} of pool.slice(0,2))best=fastest(best,refine(track,lap));
+    best.centerSeconds=center.seconds;
+  }else{
+    best=fastest(best,blended);
+    best.centerSeconds=laps[0].seconds;
+  }
   return best;
 }
