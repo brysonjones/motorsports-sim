@@ -1,0 +1,84 @@
+import {simulate,screen} from './physics.mjs';
+
+// Label, units, lower, upper, increment, first model, searchable.
+export const systems={
+  Chassis:{
+    mass:['Running mass','kg',772,840,1,0],
+    front:['Front mass','%',44,46,.1,1,true],
+    wheelbase:['Wheelbase','mm',3150,3400,10,1,true],
+    cg:['CG height','mm',250,340,5,1],
+    track:['Track width','mm',1480,1600,10,2,true]
+  },
+  Suspension:{
+    springF:['Front wheel rate','N/mm',100,280,5,2,true],
+    springR:['Rear wheel rate','N/mm',100,280,5,2,true],
+    barF:['Front anti-roll','kNm/rad',10,100,5,2,true],
+    barR:['Rear anti-roll','kNm/rad',10,100,5,2,true]
+  },
+  Engine:{
+    efficiency:['Thermal efficiency','%',41,52,.5,0],
+    boost:['ERS power cap','kW',0,300,5,0],
+    energy:['Usable energy','MJ',0,4.5,.1,0],
+    gearing:['Top gear redline','km/h',305,380,1,0,true]
+  },
+  Aero:{
+    wing:['Wing incidence','°',4,32,1,3,true],
+    balance:['Front downforce','%',37,51,.5,3,true],
+    floor:['Base downforce area','m²',2,4.5,.1,3],
+    drag:['Base drag area','m²',.65,1.1,.01,0]
+  },
+  'Tires & brakes':{
+    grip:['Reference friction','μ',1.35,2.1,.01,0],
+    sensitivity:['Load exponent','',.05,.20,.01,1],
+    bias:['Front brake bias','%',48,68,.5,1,true]
+  }
+};
+export const fields=Object.assign({},...Object.values(systems));
+export function tunable(level){
+  return Object.keys(fields).filter(k=>fields[k][6] && fields[k][5]<=level);
+}
+export function snap(k,x){
+  const [,,lo,hi,step]=fields[k];
+  return +Math.max(lo,Math.min(hi,lo+step*Math.round((x-lo)/step))).toFixed(4);
+}
+export function optimize(track,config,level,keys,onProgress=()=>{}){
+  const allowed=tunable(level);
+  keys=keys.filter(k=>allowed.includes(k));
+  if(!keys.length || screen(config).length) throw Error('Check starting setup and unlocked variables.');
+  const history=[],seen=new Set();
+  let best={...config},seconds=Infinity;
+  function evaluate(candidate) {
+    const id=keys.map(k=>candidate[k]).join('/');
+    if(seen.has(id)||screen(candidate).length)return;
+    seen.add(id);
+    const t=simulate(track,candidate,level).seconds;
+    history.push({seconds:t,setup:candidate});
+    if(t<seconds){seconds=t;best=candidate}
+    if(history.length%8===0)onProgress(history.length,seconds);
+  }
+  evaluate(best);
+  // Deterministic low-discrepancy coverage followed by shrinking coordinate steps.
+  const primes=[2,3,5,7,11,13,17,19,23,29,31,37,41];
+  function radical(i,b){
+    let s=0,r=1/b;
+    while(i){s+=i%b*r;i=Math.floor(i/b);r/=b}
+    return s;
+  }
+  for(let i=1;i<=64;i++){
+    const sample={...config};
+    keys.forEach((k,j)=>{
+      const [,,lo,hi]=fields[k];
+      sample[k]=snap(k,lo+(hi-lo)*radical(i,primes[j]));
+    });
+    evaluate(sample);
+  }
+  for(const scale of [.25,.12,.05,0]){
+    for(const k of keys){
+      const [,,lo,hi,step]=fields[k],center=best;
+      for(const dir of [-1,1]){
+        evaluate({...center,[k]:snap(k,center[k]+dir*Math.max(step,scale*(hi-lo)))});
+      }
+    }
+  }
+  return {best,seconds,history,keys};
+}

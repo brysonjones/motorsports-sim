@@ -2,7 +2,7 @@
 
 [Pacific](https://motorsports-sim.pages.dev/) · [Grand Prix](https://motorsports-sim.pages.dev/?palette=grand-prix) · [Club Green](https://motorsports-sim.pages.dev/?palette=club-green)
 
-An interactive circuit viewer for motorsports simulations. The first prototype traces Suzuka's Grand Prix layout with a single dot. Four quasi-steady simulations provide a variable-speed lap, including combined tire forces and optional downforce. These are illustrative predictions. Read the [engineering plan, sources and 2027 rules coverage](docs/engine.md).
+An interactive circuit viewer for motorsports simulations. The first prototype traces Suzuka's Grand Prix layout with a single dot. Four quasi-steady simulations provide a variable-speed lap, including combined tire forces and optional downforce. In the Garage, select a subsystem, adjust a slider and check the values the optimizer may vary. Compare the fastest evaluated setup, then apply or export it. These are illustrative predictions. Read the [engineering plan, sources and 2027 rules coverage](docs/engine.md).
 
 ## Run locally
 

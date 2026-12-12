@@ -16,7 +16,14 @@ const css=((await read('brand.css'))+'\n'+await read('ui.css')+await read('studi
   .replace('./fonts/archivo.woff2',await inline('fonts/archivo.woff2','font/woff2'))
   .replace('./fonts/plex-mono.woff2',await inline('fonts/plex-mono.woff2','font/woff2'))
   .replace('grain.png',await inline('grain.png','image/png'));
+const moduleURL=src=>'data:text/javascript;base64,'+Buffer.from(src).toString('base64');
+const physics=await inline('physics.mjs','text/javascript');
+const study=moduleURL((await read('study.mjs')).replace('./physics.mjs',physics));
+const search=moduleURL((await read('search.mjs')).replace('./study.mjs',study));
+const garage=moduleURL((await read('garage.mjs')).replace('./study.mjs',study)
+  .replace('./physics.mjs',physics).replace('./search.mjs',search));
 const app=(await read('app.mjs'))
+  .replace('./garage.mjs',garage)
   .replace('./physics.mjs',await inline('physics.mjs','text/javascript'))
   .replace('./wheel.mjs',await inline('wheel.mjs','text/javascript'))
   .replace('./track.mjs',await inline('track.mjs','text/javascript'))

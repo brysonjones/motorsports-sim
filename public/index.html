@@ -15,6 +15,7 @@
     <div class="wordmark"><svg viewBox="0 0 58 36" aria-hidden="true"><g transform="translate(15) skewX(-23)" fill="currentColor">
       <path d="M0 0h14v12H0zM28 0h14v12H28zM14 12h14v12H14zM0 24h14v12H0zM28 24h14v12H28z"/>
     </g></svg>Motorsports Sim</div>
+    <nav aria-label="Workspace"><button id="circuit" aria-pressed="true">Circuit</button><button id="garage" aria-pressed="false">Garage</button></nav>
     <div class="settings">
       <div class="picker">
         <button id="theme" aria-label="Choose color palette" aria-expanded="false" aria-controls="choices" title="Color palette">
@@ -67,6 +68,40 @@
       <div id="landmark" aria-hidden="true"></div>
     </div>
     <p id="error" role="alert" hidden>Unable to load Suzuka. <a href="./">Retry</a></p>
+    <section id="workbench" hidden>
+      <div class="analysis">
+        <div class="study-heading">
+          <div><small class="eyebrow">Suzuka · 5.807 km</small><h2>Lap analysis</h2></div>
+          <button id="export" class="minor">Export lap ↓</button>
+        </div>
+        <div id="visual">
+          <div id="insight"></div>
+        </div>
+        <div class="graph">
+          <div class="plotTitle"><span>Speed · km/h</span><span id="traceKey">Current setup</span></div>
+          <svg id="trace" viewBox="0 0 1000 160" preserveAspectRatio="none" role="img" aria-label="Speed over distance. Use the lap position slider to seek.">
+            <path d="M0 40H1000 M0 80H1000 M0 120H1000" stroke="var(--line)" stroke-dasharray="4 5"/>
+            <path id="area" fill="currentColor" fill-opacity=".07"/>
+            <path id="compare" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>
+            <path id="line" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/>
+            <path id="cursor" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke" d="M0 0V160"/>
+          </svg>
+          <div class="plotTitle"><span>0 km</span><span id="readout"></span><span>5.807 km</span></div>
+        </div>
+        <div id="study" hidden>
+          <div id="report" aria-live="polite"></div>
+          <div id="decide"><button id="preview" class="minor">Replay best</button><button id="apply" class="primary">Apply best</button><button id="download" class="minor">Export study ↓</button></div>
+          <details><summary>Setup changes</summary><div id="changes"></div></details>
+        </div>
+      </div>
+      <aside>
+        <div id="systems" aria-label="Subsystems"></div>
+        <div id="fields"></div>
+        <p id="hint"></p>
+        <div class="actions"><button class="primary" id="optimize">Optimize lap</button><button class="minor" id="restore">Reset setup</button></div>
+        <div class="fine"><span id="status"></span> · <a href="https://github.com/brysonjones/motorsports-sim/blob/main/docs/engine.md" target="_blank" rel="noopener">2027 assumptions ↗</a></div>
+      </aside>
+    </section>
   </main>
   <footer aria-label="Playback">
     <button id="play" aria-label="Pause" title="Pause">

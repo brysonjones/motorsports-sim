@@ -1,3 +1,4 @@
+import {garage} from './garage.mjs';
 import { road, defaults, simulate, atTime, clock, models } from './physics.mjs';
 import { project, circuit } from './track.mjs';
 import { wheel } from './wheel.mjs';
@@ -20,6 +21,7 @@ function menu(open) {
 $('theme').onclick = () => menu(picker.hidden);
 palettes.forEach(button => button.onclick = () => {
   setPalette(button.dataset.palette);
+  const url=new URL(location.href);
   url.searchParams.set('palette', root.dataset.palette);
   if (url.protocol !== 'file:') history.replaceState(null, '', url);
   menu(false);
@@ -107,13 +109,15 @@ function run(geo) {
   let lap=0, playing=false, previous=null, frame;
   const route=road(project(geo.geometry.coordinates),meters);
   let config={...defaults}, level=3, result, elapsed=0;
-  function solve(){
+  const studio=garage(route,(c,rebuild=true)=>{config=c;solve(rebuild)},seek);
+  function solve(rebuild=true){
     result=simulate(route,config,level);
     $('modelName').textContent=models[level];
     $('lapTime').textContent=clock(result.seconds);
+    studio.refresh(config,level,result,rebuild);
     seek(lap);
   }
-  $('model').onchange=()=>{ level=Number($('model').value); solve(); };
+  $('model').onchange=()=>{ config=studio.resetModel(); level=Number($('model').value); solve(); };
   function seek(fraction) {
     lap=fraction;
     const x=lap*route.n,i=Math.min(Math.floor(x),route.n-1);
@@ -130,6 +134,7 @@ function run(geo) {
     $('lat').textContent=(interp('ay')/9.80665).toFixed(2)+' g';
     $('lon').textContent=(interp('ax')/9.80665).toFixed(2)+' g';
     $('gear').textContent=z.gear;
+    studio.tick(lap,z,interp);
     const distance=Math.round(lap*meters);
     slider.value=distance;
     slider.style.setProperty('--pos', (lap*100)+'%');

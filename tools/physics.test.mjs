@@ -36,3 +36,16 @@ test('qualifying screens use axle masses relative to the minimum',()=>{
   for(const change of [{mass:770},{front:48},{wheelbase:3401},{energy:5},{boost:301}])
     assert.ok(screen({...defaults,...change}).length);
 });
+
+import {optimize,tunable,fields} from '../public/study.mjs';
+test('search only changes enabled features, retains seed and replays the winner',()=>{
+  assert.deepEqual(Object.keys(defaults).sort(),Object.keys(fields).sort());
+  assert.deepEqual(tunable(0),['gearing']);
+  const seed={...defaults,wing:7};
+  const study=optimize(suzuka,seed,3,['wing','balance','grip']);
+  assert.equal(study.history[0].seconds,simulate(suzuka,seed,3).seconds);
+  assert.ok(study.seconds<study.history[0].seconds && study.history.length>50);
+  assert.equal(study.seconds,simulate(suzuka,study.best,3).seconds);
+  assert.equal(study.best.grip,defaults.grip);
+  assert.ok(study.history.every(r=>!screen(r.setup).length && r.seconds>=study.seconds));
+});
