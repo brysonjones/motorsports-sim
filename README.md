@@ -14,11 +14,11 @@ Click the year and median next to **Sim lap** for the field median by lap number
 
 Use [Garage](https://motorsports-sim.pages.dev/?view=garage) to edit the shared **Base design** or adjust the current **Track setup** within [bounded ranges](docs/engine.md#baseline-and-track-setup). [Season](https://motorsports-sim.pages.dev/?view=season) searches one setup per circuit, holding that design fixed. Review the time and edits for each venue before applying the set in this tab. Expand **Scoring & track weights** to rescore the study, or export the results. See [how objectives and weights affect design selection](docs/objectives.md).
 
-[Compare](https://motorsports-sim.pages.dev/?view=compare) starts all five models together on one race clock. The numbered dots match the table. Hover a row or marker to read its gap and lap time. Click a model name to hide or show it. Red trails indicate braking and green trails indicate acceleration. Scrub elapsed time, or click the circuit to move the selected model there. Use **Time** or **Gaps** to compare laps at a common distance. The [3D transient replay](https://motorsports-sim.pages.dev/?view=garage&model=transient) shows ride height, body roll, pitch and steering.
+[Compare](https://motorsports-sim.pages.dev/?view=compare) starts all five models together on one race clock. The numbered dots match the table. In Time and Gaps, hover over the plot or tap it to inspect every visible trace at one distance. The R marker identifies the race sample. Hover a model name or focus its button to isolate its trace visually. See the [24-circuit timing-line audit](docs/timing-lines.md). Hover a row or marker to read its gap and lap time. Click a model name to hide or show it. Red trails indicate braking and green trails indicate acceleration. Scrub elapsed time, or click the circuit to move the selected model there. Use **Time** or **Gaps** to compare laps at a common distance. The [3D transient replay](https://motorsports-sim.pages.dev/?view=garage&model=transient) shows ride height, body roll, pitch and steering.
 
 ## Vehicle validation
 
-[Inspect the Monaco hairpin](https://motorsports-sim.pages.dev/?track=monaco&model=transient&at=364). Expand **Lap checks** in Garage for steering, grip, ride height and tire-force tracking. See the [test progression and results](docs/validation.md). Run `npm run validate` for all tests and the 336-lap calendar audit.
+[Inspect the Monaco hairpin](https://motorsports-sim.pages.dev/?track=monaco&model=transient&at=1222). Expand **Lap checks** in Garage for steering, grip, ride height and tire-force tracking. See the [test progression and results](docs/validation.md). Run `npm run validate` for all tests and the 336-lap calendar audit.
 
 ## Run locally
 

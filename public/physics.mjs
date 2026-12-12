@@ -28,7 +28,7 @@ const g=9.80665, tau=Math.PI*2;
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 
 // Equal station spacing and a periodic Gaussian filter suppress map digitization noise.
-export function road(points,length=5807,n=720) {
+export function road(points,length=5807,n=720,origin=0) {
   const s=[0], x=[], y=[];
   points.forEach(([a,b],i)=>{
     const [c,d]=points[(i+1)%points.length];
@@ -83,7 +83,10 @@ export function road(points,length=5807,n=720) {
     const a=h-heading[(i+n-1)%n];
     return (a-tau*Math.round(a/tau))/ds;
   });
-  return {n,ds,length,curvature,X,Y,heading};
+  // Move station zero to the timing line without changing any corner geometry.
+  const startIndex=(n-Math.round(origin/ds))%n;
+  const rotate=a=>startIndex?a.slice(startIndex).concat(a.slice(0,startIndex)):a;
+  return {n,ds,length,startIndex,curvature:rotate(curvature),X:rotate(X),Y:rotate(Y),heading:rotate(heading)};
 }
 
 export function vehicle(c,level) {

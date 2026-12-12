@@ -21,7 +21,8 @@ export function comparison(route,points,seek,redraw){
   count.className='traceCount';
   count.textContent=' · '+historyLap.samples+' laps';
   toggle.append(count);
-  toggle.title='Toggle the measured speed sample · '+historyLap.samples+' laps by '+historyLap.drivers+' drivers. Select the race median above for details.';
+  const referenceName=historyLap.traceYear+' race sample';
+  toggle.setAttribute('aria-label','Toggle '+referenceName+' from '+historyLap.samples+' sampled laps');
   toggle.onclick=()=>{toggle.setAttribute('aria-pressed',!enabled());paint()};
   let mode='track',field=[],tags=[],hover=null,pointer=null;
   const racing=()=>!$('overlay').hidden&&mode==='track';
@@ -43,13 +44,25 @@ export function comparison(route,points,seek,redraw){
     $('legends').append(row);
     return row;
   });
+  toggle.onpointerenter=()=>{hover=models.length;paint()};
+  toggle.onpointerleave=()=>{hover=null;paint()};
+  toggle.onfocus=()=>{if(toggle.matches(':focus-visible')){hover=models.length;paint()}};
+  toggle.onblur=()=>{hover=null;paint()};
+  const inspect=$('traceInfo');
+  const readouts=[...models,referenceName].map((name,j)=>{
+    const row=document.createElement('div');
+    const mark=document.createElement('i'),label=document.createElement('span'),value=document.createElement('b');
+    mark.textContent=j<models.length?j+1:'R';label.textContent=name;
+    row.append(mark,label,value);inspect.append(row);return row;
+  });
   $('plotEnd').textContent=(route.length/1000).toFixed(3)+' km';
   function setMode(next){
+    pointer=null;hover=null;
     mode=next;gaps=mode==='gaps';
     const race=mode==='track';
     $('overlay').classList.toggle('race',race);
     for(const button of $('compareModes').children)button.setAttribute('aria-pressed',button.dataset.mode===mode);
-    $('chartTitles').firstChild.textContent=race?'Race clock':gaps?'Gap to fastest lap · s':'Elapsed time · s';
+    $('chartTitles').firstChild.textContent=race?'Race clock':gaps?'Gap to fastest sim · s':'Elapsed time · s';
     $('plotAxis').hidden=race;
     $('legends').firstChild.children[1].textContent=race?'Gap':'Elapsed';
     canvas.setAttribute('aria-label',race?'Five models racing on '+route.name+'. Numbers match the timing table. Scrub elapsed time with the slider.':'Overlaid lap times by distance. Use the lap slider to compare at the same location.');
@@ -80,6 +93,9 @@ export function comparison(route,points,seek,redraw){
     ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);
     const info=$('raceInfo');
     info.hidden=true;
+    inspect.hidden=true;
+    toggle.classList.remove('focused');
+    rows.forEach(row=>row.classList.remove('focused'));
     if(racing()){
       tags=map.draw(ctx,w,h,field.filter(c=>visible(c.index)&&data[c.index].valid),colors,ink,getComputedStyle(document.documentElement).getPropertyValue('--paper').trim(),dark);
       const tag=tags.find(t=>t.index===hover)??(pointer&&tags.find(t=>Math.hypot(t.tx-pointer.x,t.ty-pointer.y)<16||Math.hypot(t.x-pointer.x,t.y-pointer.y)<8));
@@ -106,27 +122,62 @@ export function comparison(route,points,seek,redraw){
     for(let j=lo;j<=hi;j+=step){
       ctx.fillText(j,0,y(j)+3);ctx.globalAlpha=.19;ctx.fillRect(30,y(j),w-35,1);ctx.globalAlpha=1;
     }
-    data.forEach((r,j)=>{
-      const row=rows[j];
-      if(!r.valid||row.firstChild.getAttribute('aria-pressed')==='false')return;
-      ctx.lineWidth=j===active?3:1.85;
-      ctx.setLineDash([[],[6,3],[2,2],[12,2],[8,2,2,2]][j]);
-      ctx.strokeStyle=colors[j];ctx.beginPath();
-      for(let i=0;i<=denom;i++)ctx.lineTo(x(i/denom),y(val(r,i)));
+    // Compare every visible curve at the pointer station, independently of playback.
+    const cursor=pointer?Math.max(0,Math.min(1,(pointer.x-31)/(w-40))):position;
+    const p=cursor*denom,k=Math.min(denom-1,Math.floor(p));
+    const interpolate=fn=>fn(k)+(p-k)*(fn(k+1)-fn(k));
+    const values=data.map((lap,j)=>lap.valid&&visible(j)?interpolate(i=>val(lap,i)):null);
+    values.push(enabled()?interpolate(historical):null);
+    const candidates=values.map((v,j)=>j).filter(j=>values[j]!==null);
+    let focus=candidates.includes(hover)?hover:null;
+    if(pointer&&candidates.length){
+      const error=j=>Math.abs(y(values[j])-pointer.y);
+      focus=candidates.reduce((best,j)=>error(j)<error(best)?j:best);
+    }
+    const color=j=>colors[j]??ink;
+    const dash=[[],[6,3],[2,2],[12,2],[8,2,2,2],[7,4]];
+    function drawCurve(j){
+      const value=i=>j===models.length?historical(i):val(data[j],i);
+      ctx.globalAlpha=focus===null||focus===j?1:.34;
+      ctx.lineWidth=focus===j?3.75:j===active?3:j===models.length?2.2:1.85;
+      ctx.setLineDash(dash[j]);ctx.strokeStyle=color(j);ctx.beginPath();
+      for(let i=0;i<=denom;i++)ctx.lineTo(x(i/denom),y(value(i)));
       ctx.stroke();
       const u=position*denom,idx=Math.min(denom-1,Math.floor(u));
-      const at=val(r,idx)+(u-idx)*(val(r,idx+1)-val(r,idx));
-      ctx.fillStyle=colors[j];ctx.beginPath();ctx.arc(x(position),y(at),3.2,0,Math.PI*2);ctx.fill();
-    });
+      const at=value(idx)+(u-idx)*(value(idx+1)-value(idx));
+      ctx.fillStyle=color(j);
+      if(j===models.length)ctx.fillRect(x(position)-4,y(at)-4,8,8);
+      else{ctx.beginPath();ctx.arc(x(position),y(at),3.2,0,Math.PI*2);ctx.fill()}
+    }
+    for(const j of candidates)if(j!==focus)drawCurve(j);
+    if(focus!==null)drawCurve(focus);
+    ctx.globalAlpha=1;ctx.setLineDash([]);ctx.fillStyle=ink;
+    ctx.fillRect(x(position),1,1,h-1);
+    const delta=t=>(t>=0?'+':'')+t.toFixed(3)+' s';
+    const format=t=>gaps?delta(t):clock(t);
     const u=position*denom,i=Math.min(denom-1,Math.floor(u));
     const at=historical(i)+(u-i)*(historical(i+1)-historical(i));
-    toggle.children[1].textContent=historyLap.traceYear+' sample'+(enabled()?' · '+(gaps?(at>=0?'+':'')+at.toFixed(2)+' s':clock(at)):'');
-    if(enabled()){
-      ctx.setLineDash([7,4]);ctx.strokeStyle=ink;ctx.lineWidth=2.2;ctx.beginPath();
-      for(let i=0;i<=denom;i++)ctx.lineTo(x(i/denom),y(historical(i)));
-      ctx.stroke();ctx.fillStyle=ink;ctx.fillRect(x(position)-4,y(at)-4,8,8);
+    toggle.children[1].textContent=referenceName+(enabled()?' · '+format(at):'');
+    if(focus===null)return;
+    (rows[focus]??toggle).classList.add('focused');
+    ctx.globalAlpha=.55;ctx.fillRect(x(cursor),1,1,h-1);ctx.globalAlpha=1;
+    for(const j of candidates){
+      const px=x(cursor),py=y(values[j]);
+      ctx.fillStyle=color(j);ctx.beginPath();ctx.arc(px,py,j===focus?5:3,0,Math.PI*2);ctx.fill();
     }
-    ctx.setLineDash([]);ctx.fillStyle=ink;ctx.fillRect(x(position),1,1,h-1);
+    ctx.strokeStyle=getComputedStyle(document.body).getPropertyValue('--paper');
+    ctx.lineWidth=2;ctx.beginPath();ctx.arc(x(cursor),y(values[focus]),5,0,Math.PI*2);ctx.stroke();
+    inspect.firstChild.textContent=(cursor*route.length/1000).toFixed(3)+' km · '+(gaps?'Gap':'Elapsed');
+    readouts.forEach((row,j)=>{
+      row.hidden=values[j]===null;
+      row.classList.toggle('picked',j===focus);
+      row.firstChild.style.background=color(j);
+      if(!row.hidden)row.lastChild.textContent=format(values[j]);
+    });
+    inspect.hidden=false;
+    const wide=x(cursor)+inspect.offsetWidth+15<w;
+    inspect.style.left=Math.max(0,wide?x(cursor)+14:x(cursor)-inspect.offsetWidth-14)+'px';
+    inspect.style.top=Math.max(0,Math.min(h-inspect.offsetHeight,y(values[focus])-inspect.offsetHeight/2))+'px';
   }
   function tick(f,elapsed){
     position=f;
@@ -158,12 +209,17 @@ export function comparison(route,points,seek,redraw){
     const box=canvas.getBoundingClientRect(),x=e.clientX-box.left;
     seek(racing()?map.nearest(x,e.clientY-box.top,position):Math.max(0,Math.min(1,(x-31)/(box.width-40))));
   }
-  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);point(e)};
-  canvas.onpointermove=e=>{
-    if(canvas.hasPointerCapture(e.pointerId))point(e);
-    else if(racing()){pointer={x:e.offsetX,y:e.offsetY};paint()}
+  canvas.onpointerdown=e=>{
+    canvas.setPointerCapture(e.pointerId);
+    pointer={x:e.offsetX,y:e.offsetY};point(e);
   };
-  canvas.onpointerleave=()=>{pointer=null;paint()};
+  canvas.onpointermove=e=>{
+    pointer={x:e.offsetX,y:e.offsetY};
+    if(canvas.hasPointerCapture(e.pointerId))point(e);else paint();
+  };
+  canvas.onpointerleave=e=>{if(e.pointerType!=='touch'){pointer=null;paint()}};
+  document.addEventListener('pointerdown',e=>{if(pointer&&e.target!==canvas){pointer=null;paint()}});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){hover=null;pointer=null;paint()}});
   new ResizeObserver(paint).observe(canvas);
   new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:['data-palette']});
   return {tick,show,duration};

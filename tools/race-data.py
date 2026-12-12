@@ -110,13 +110,7 @@ def archive(slug):
             paired.append((n,driver,ms,start))
     return laps,source,url+'CarData.z.jsonStream',records,paired
 
-# Map station zero relative to the race timing line in m, rounded to 10 m.
-# Derived from independent position samples by registering closed XY outlines.
-origins=dict(sakhir=100,jeddah=0,melbourne=-10,suzuka=200,shanghai=390,miami=100,
-    montreal=-240,monaco=850,portimao=230,silverstone=2810,spielberg=-120,spa=120,
-    budapest=250,monza=270,madrid=250,baku=100,istanbul=190,singapore=100,austin=280,
-    mexicocity=30,saopaulo=20,lasvegas=130,lusail=240,yasmarina=90)
-def distance_trace(records,observations,length,origin):
+def distance_trace(records,observations,length):
     telemetry={}
     for driver,items in records.items():
         ordered=sorted(dict(items).items())
@@ -135,10 +129,8 @@ def distance_trace(records,observations,length,origin):
         v=np.interp(t,ts,vs)/3.6
         dist=np.r_[0,np.cumsum((v[1:]+v[:-1])*.5*dt)]
         if not (.96*length<dist[-1]<1.04*length):continue
-        # Rotate individual elapsed times to the simulator's map seam.
-        pos=np.linspace(0,1,201)+(origin/length)%1
-        elapsed=np.interp(pos%1,dist/dist[-1],(t-start)*1000)+np.floor(pos)*ms
-        curves.append(elapsed-elapsed[0])
+        # Station zero now follows the same control line as the timing feed.
+        curves.append(np.interp(np.linspace(0,dist[-1],201),dist,(t-start)*1000))
         drivers.add(driver)
     if len(curves)<12 or len(drivers)<5:raise ValueError((len(curves),len(drivers)))
     return dict(trace=np.rint(np.median(curves,axis=0)).astype(int).tolist(),
@@ -170,8 +162,8 @@ def summary(e):
     item=dict(year=year,source=source,telemetry=url,median=median(x[2] for x in laps),
               series=[median(groups[n]) if groups[n] else None for n in numbers],
               counts=[len(groups[n]) for n in numbers])
-    item.update(traceYear=2025 if slug=='budapest' else year,origin=origins[slug])
-    item.update(distance_trace(records,paired,e['length'],item['origin']))
+    item.update(traceYear=2025 if slug=='budapest' else year,origin=0)
+    item.update(distance_trace(records,paired,e['length']))
     print(slug,year,len(laps),item['median'],item['samples'],item['drivers'],item['trace'][-1],flush=True)
     return item
 

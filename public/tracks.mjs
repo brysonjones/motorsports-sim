@@ -1,8 +1,9 @@
 import {project} from './track.mjs';
 import {prepare} from './lines.mjs';
+import {offsets} from './timing.mjs';
 import {road} from './physics.mjs';
-export function trackFor(event,widths,fast=true){
-  const route=road(project(event.xy),event.length);
+export function trackFor(event,widths,fast=true,n=720){
+  const route=road(project(event.xy),event.length,n,offsets[event.slug]);
   route.name=event.name;route.slug=event.slug;
   const paths=prepare(route,event.slug==='suzuka'?widths:null,event.profile);
   if(fast)route.paths=paths;

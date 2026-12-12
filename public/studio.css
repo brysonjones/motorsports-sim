@@ -290,7 +290,8 @@ body:not(.design) .poster.other h1 {font-size:7cqw}
   .modelRow button i {width:8px}
 }
 @media(orientation:portrait) {
-  body:not(.design) .poster.other .venue {top:-12%}
+  body:not(.design) .poster.other {width:min(100%,calc((max(660px,100svh) - 295px)*.73));transform:translateY(4%)}
+  body:not(.design) .poster.other .venue {top:-19%}
   body:has(#overlay:not([hidden])) main {grid-template-rows:minmax(360px,56%) minmax(270px,1fr)}
   #overlay h2 {font-size:22px}
 }
@@ -562,11 +563,25 @@ body:has(dialog[open]) {overflow:hidden}
  #driveState {font-size:8px}
  #paceStats b {font-size:12px}
 }
-@media(orientation:portrait){
-  body:not(.design) .poster.other .venue {top:-19%}
-}
 #paceStats b::before {content:"";display:block;margin:5px 0;width:34px;border-top:2px dashed}
 #paceStats div:nth-child(2) b::before {border-top:2px solid var(--accent)}
 #paceStats div:last-child b::before {visibility:hidden}
 #lapDetail {font-size:clamp(10px,3vw,13px)}
 @media(max-width:520px){#traceToggle .traceCount {display:none}}
+#traceInfo {position:absolute;z-index:2;pointer-events:none;color:var(--ink);background:var(--paper);border:1px solid;box-shadow:3px 3px var(--ink);padding:6px;font:12px/1.45 Plex,monospace;white-space:nowrap}
+#traceInfo strong {font-weight:500;display:block;padding:1px 5px 5px;border-bottom:1px solid var(--line)}
+#traceInfo div {display:grid;align-items:center;grid-template-columns:16px 1fr auto;gap:7px;padding:3px 5px}
+#traceInfo i {font:11px/16px Plex,monospace;text-align:center;color:white;border-radius:50%}
+#traceInfo div:last-child i {border-radius:0}
+#traceInfo b {font-weight:500}
+[data-palette=club-green] #traceInfo i {color:#102522}
+#traceInfo .picked,#overlay .focused {background:color-mix(in srgb,var(--ink) 13%,var(--paper));box-shadow:inset 3px 0 var(--accent)}
+#traceToggle {padding:0 5px}
+#traceToggle i {border-top:2px dashed}
+@media(max-width:680px),(max-height:680px){
+ #traceInfo {font-size:9px;padding:3px}
+ #traceInfo div {gap:3px;grid-template-columns:12px 1fr auto;padding:1px 4px}
+ #traceInfo i {font:9px/12px Plex,monospace}
+ #traceInfo strong {padding-bottom:2px}
+ #plotAxis {font-size:9px}
+}

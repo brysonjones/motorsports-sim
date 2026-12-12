@@ -44,7 +44,7 @@ export function tagPositions(points,radius){
 
 export function replayMap(route,points){
   // Resample the poster rotation with the solver's spacing and smoothing.
-  const {X,Y,n}=road(points,route.length,route.n);
+  const {X,Y,n}=road(points,route.length,route.n,-(route.startIndex||0)*route.ds);
   const xmin=Math.min(...X),ymin=Math.min(...Y);
   const dx=Math.max(...X)-xmin,dy=Math.max(...Y)-ymin;
   const {turns,arrows}=mapDetails(X.map((x,i)=>[x,Y[i]]));
@@ -98,7 +98,7 @@ export function replayMap(route,points){
       ctx.lineWidth=.16;ctx.strokeStyle=paper;ctx.stroke();ctx.restore();
     }
     if(route.slug==='suzuka'){
-      const a=Math.round(.793*n),b=Math.round(.822*n);
+      const a=(Math.round(.793*n)+n-route.startIndex)%n,b=(Math.round(.822*n)+n-route.startIndex)%n;
       track(a,b,stroke+5,paper);track(a,b,stroke,ink);
     }
     ctx.save();ctx.translate(xs[0],ys[0]);

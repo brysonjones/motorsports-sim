@@ -12,7 +12,7 @@ export function prepare(track,csv,profile){
     if(!raw&&!profile)return new Array(n).fill(6);
     const p=raw?raw.map(row=>row[column]):profile.map(row=>row[column-2]);
     return Array.from({length:n},(_,i)=>{
-      const u=i*p.length/n+(raw?47:0);
+      const u=(i+(track.startIndex||0))*p.length/n+(raw?47:0);
       return (sample(p,u-1)+2*sample(p,u)+sample(p,u+1))/4;
     });
   }
@@ -94,22 +94,24 @@ export function selectPath(t,solve,refine){
   let best=laps.reduce(fastest);
   // Blend independently fast sectors over ~130 m around low-curvature joins.
   // Always re-solve the complete blended lap so braking can propagate across joins.
+  // Hold blend windows fixed to the geometry when the clock origin changes.
+  const station=i=>(i+t.n-(t.startIndex||0))%t.n;
   const cuts=t.name&&t.slug!=='suzuka'?[0,...Array.from({length:8},(_,j)=>{
     const middle=Math.round(t.n*(j+1)/9);
     let at=middle;
-    for(let i=middle-18;i<=middle+18;i++)if(Math.abs(t.curvature[i])<Math.abs(t.curvature[at]))at=i;
+    for(let i=middle-18;i<=middle+18;i++)if(Math.abs(t.curvature[station(i)])<Math.abs(t.curvature[station(at)]))at=i;
     return at;
   }),t.n]:[0,775,1470,1950,2430,2860,3460,4090,4880,5807].map(m=>Math.round(m*t.n/5807));
   const d=new Float64Array(t.n),sectors=[];
   for(let j=1;j<cuts.length;j++){
-    const a=cuts[j-1],b=cuts[j];
-    const duration=r=>r.time[b]-r.time[a];
+    const a=station(cuts[j-1]),b=station(cuts[j]);
+    const duration=r=>r.time[b]-r.time[a]+(b<=a?r.seconds:0);
     const winner=laps.reduce((l,r)=>l.valid!==r.valid?fastest(l,r):duration(l)<duration(r)?l:r);
     sectors.push(winner);
-    d.set(winner.offset.slice(a,b),a);
+    for(let i=cuts[j-1];i<cuts[j];i++)d[station(i)]=winner.offset[station(i)];
   }
   for(let sector=0;sector<sectors.length;sector++){
-    const k=cuts[sector],left=sectors[(sector+sectors.length-1)%sectors.length],right=sectors[sector];
+    const k=station(cuts[sector]),left=sectors[(sector+sectors.length-1)%sectors.length],right=sectors[sector];
     for(let j=-Math.round(t.n/90);j<=Math.round(t.n/90);j++){
       const i=(k+j+t.n)%t.n,w=.5+.5*Math.sin(Math.PI*j*45/t.n);
       d[i]=left.offset[i]*(1-w)+right.offset[i]*w;

@@ -64,7 +64,7 @@ if (!document.fullscreenEnabled) {
 }
 $('landmark').innerHTML = wheel();
 
-function drawCircuit(track, points, suzuka) {
+function drawCircuit(track, points, suzuka, origin) {
   track.setAttribute('d', circuit(points));
   const length = track.getTotalLength();
   const position = u => track.getPointAtLength(((u%1+1)%1)*length);
@@ -81,7 +81,7 @@ function drawCircuit(track, points, suzuka) {
   }
   posterArt(track,position);
   if(suzuka)$('pit').setAttribute('d','M759 77 Q785 82 811 105 L985 146 Q1016 148 1040 144');
-  const start=position(0),ahead=position(.001);
+  const start=position(origin),ahead=position(origin+.001);
   const rotation=Math.atan2(ahead.y-start.y,ahead.x-start.x)*180/Math.PI;
   $('finish').setAttribute('transform', 'translate('+start.x+' '+start.y+') rotate('+rotation+')');
   const bridge=segment(.793,.822);
@@ -91,6 +91,7 @@ function drawCircuit(track, points, suzuka) {
   const tail=length*.022;
   trail.setAttribute('stroke-dasharray',tail+' '+(length-tail));
   return lap => {
+    lap=(lap+origin)%1;
     const {x,y}=position(lap);
     $('car').setAttribute('cx',x);
     $('car').setAttribute('cy',y);
@@ -102,7 +103,8 @@ function run(calendar,widths) {
   const event=calendar.find(e=>e.slug===url.searchParams.get('track'))||calendar[3];
   const suzuka=event.slug==='suzuka',meters=event.length,km=(meters/1000).toFixed(3);
   const points=mapPoints(event);
-  const draw = drawCircuit($('track'),points,suzuka);
+  const {route,paths}=trackFor(event,widths,url.searchParams.get('line')!=='center');
+  const draw = drawCircuit($('track'),points,suzuka,route.startIndex/route.n);
   for(const e of calendar)$('venueMenu').add(new Option(String(e.round).padStart(2,'0')+' · '+e.name,e.slug));
   $('venueMenu').value=event.slug;
   $('venueMenu').onchange=()=>{
@@ -123,7 +125,6 @@ function run(calendar,widths) {
   slider.max=meters;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let lap=0, playing=false, previous=null, frame;
-  const {route,paths}=trackFor(event,widths,url.searchParams.get('line')!=='center');
   const pace=pacePanel(event);
   const overlay=comparison(route,points,seek,render);
   const closeup=follower(route,fast=>{

@@ -4,8 +4,6 @@ import {readFileSync} from 'node:fs';
 import {road,simulate,defaults,vehicle} from '../public/physics.mjs';
 import {lockDegrees,checkLap} from '../public/limits.mjs';
 import {optimize} from '../public/study.mjs';
-import {project} from '../public/track.mjs';
-import {prepare} from '../public/lines.mjs';
 import {trackFor} from '../public/tracks.mjs';
 import {audit} from './audit.mjs';
 const calendar=JSON.parse(readFileSync('public/data/calendar.json'));
@@ -60,7 +58,7 @@ test('3 · reject impossible steering rates, power, floor contact and missing ti
 test('4 · Monaco screenshot region, body clearance and telemetry tampering',()=>{
   const {route}=trackFor(monaco,null);
   const r=simulate(route,defaults,4);
-  const bend=r.samples.filter(z=>z.s>350&&z.s<397);
+  const bend=r.samples.filter(z=>z.s>1208&&z.s<1255);
   const slowest=Math.min(...bend.map(z=>z.v*3.6));
   const steer=Math.max(...bend.map(z=>Math.abs(z.steer)*180/Math.PI));
   assert.ok(r.valid&&steer>17&&steer<=lockDegrees);
@@ -69,7 +67,7 @@ test('4 · Monaco screenshot region, body clearance and telemetry tampering',()=
   const check=audit(route,r,defaults,4);
   assert.deepEqual(check.errors,[]);
   assert.ok(check.minRadius>=8&&check.minMargin>0);
-  const index=r.samples.findIndex(z=>z.s>364);
+  const index=r.samples.findIndex(z=>z.s>1222);
   const altered=structuredClone(r);
   altered.samples[index].v*=1.3;
   assert.ok(audit(route,altered,defaults,4).errors.includes('distance vs time'));
@@ -80,8 +78,7 @@ test('4 · Monaco screenshot region, body clearance and telemetry tampering',()=
 
 test('5 · mesh refinement at Monaco with the racing line re-optimized',()=>{
   const runs=[720,1440,2880].map(n=>{
-    const t=road(project(monaco.xy),monaco.length,n);
-    t.name=monaco.name;t.slug=monaco.slug;t.paths=prepare(t);
+    const {route:t}=trackFor(monaco,null,true,n);
     const r=simulate(t,defaults,4);
     const a=audit(t,r,defaults,4);
     assert.deepEqual(r.checks.errors,[],n+' stations');

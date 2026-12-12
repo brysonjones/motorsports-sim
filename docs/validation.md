@@ -1,6 +1,6 @@
 # Can the car actually follow the lap?
 
-[Replay Monaco at 364 m](https://motorsports-sim.pages.dev/?track=monaco&model=transient&at=364) or open [Garage](https://motorsports-sim.pages.dev/?view=garage&track=monaco&model=transient&at=364) and expand **Lap checks**. The original screenshot showed an unrealistically tight line. The previous transient solver accepted almost 49° of steering at the hairpin. It also used 4.63 m of reference distance where the filtered map advanced only 2.49 m. A slow enough lap could appear feasible even if the steering mechanism could never follow it.
+[Replay Monaco at 1,222 m](https://motorsports-sim.pages.dev/?track=monaco&model=transient&at=1222) or open [Garage](https://motorsports-sim.pages.dev/?view=garage&track=monaco&model=transient&at=1222) and expand **Lap checks**. The original screenshot showed an unrealistically tight line. The previous transient solver accepted almost 49° of steering at the hairpin. It also used 4.63 m of reference distance where the filtered map advanced only 2.49 m. A slow enough lap could appear feasible even if the steering mechanism could never follow it.
 
 The revised planner smooths signed heading changes, preserves segment lengths and solves for a closed loop. The offset path uses its own physical distances. The selected line stays admissible only if steering, loads, power and tire demands pass the checks below. These are simulator consistency checks. A team car, its actual steering rack, a surveyed track and matched telemetry would be needed for performance validation.
 
@@ -19,7 +19,7 @@ Run from the repository root with Node 20 or later.
 | 1. Analytic limits | Skidpads in both directions at three grip levels. Compare speed to √(μgR) and braking reserve to the remaining friction ellipse. Check force balance, brush saturation and relaxation against closed-form results. | Wrong sign, units, friction or double-counted braking and cornering grip |
 | 2. Mechanical limits | Compare a 14 m circle with an impossible 3 m radius for every model. Attempt to optimize the impossible lap. Inject a steering jump, extreme acceleration, missing force, negative load and below-road body height. | A solver that accepts anything once it goes slowly enough |
 | 3. Dynamic response | Step the suspension under combined braking, cornering and aero load. Mirror lateral input, check axle loads and moments, halve the integration step and vary damper, tire and bump-stop parameters. | Incorrect transfer, unstable integration or disconnected controls |
-| 4. Monaco regression | Inspect the 350–397 m window in this map. Reconstruct the line from coordinates. Deliberately corrupt a speed sample and move one map point. Both changes must fail the independent audit. | Timing that cannot be explained by the displayed geometry |
+| 4. Monaco regression | Inspect the 1,208–1,255 m window in this map. Reconstruct the line from coordinates. Deliberately corrupt a speed sample and move one map point. Both changes must fail the independent audit. | Timing that cannot be explained by the displayed geometry |
 | 5. Refinement | Replan Monaco at 720, 1,440 and 2,880 stations. Check physical limits on each run. Adjacent results must differ by under 0.30 m in minimum radius, 1.5 km/h in minimum speed and 2% in time. | A fast result that depends strongly on coarse sampling |
 | 6. Full calendar | Audit all models on centerlines and optimized lines. Test Mexico City separately with a deliberately low car and late bump-stop engagement. | Problems outside the reference circuit, including ride height below zero |
 
@@ -43,7 +43,7 @@ The [independent audit](../tools/audit.mjs) reconstructs XY positions from the c
 | 1,440 | 69.978 s | 42.74 km/h | 22.25° |
 | 2,880 | 70.601 s | 42.49 km/h | 22.31° |
 
-The speed at the screenshot's 364 m station is about 49 km/h on the default mesh. The car slows further before the apex. The minimum three-point radius is 8.32 m. The screen shows the station along this map's source polyline. Its origin may differ from official timing.
+The screenshot's original 364 m location is now near 1,222 m from the estimated timing line, at about 48 km/h on the default mesh. The car slows further before the apex. The minimum three-point radius is 8.32 m. The [timing-line audit](timing-lines.md) explains where station zero falls on each map.
 
 Formula 1's [Monaco technical discussion](https://www.formula1.com/en/latest/article/f1-inbox-your-questions-on-hamilton-tyresand-leclercs-home-race-monaco-grand-2019.4zHk6V0eVvQ5g4yIl3KHk) gives roughly 21–22° of steer for a historical car, and its [circuit notes](https://www.formula1.com/en/latest/article/the-monaco-grand-prix-did-you-know-.kpkQTsX17sDHrv3KgBAdr) give roughly 50 km/h at Turn 6. These are historical context for a broad plausibility test. No speed target enters the solver. The [Mercedes team explanation](https://www.mercedesamgf1.com/news/how-to-approach-a-lap-of-monaco) also describes changing steering geometry for this corner.
 

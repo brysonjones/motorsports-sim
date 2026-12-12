@@ -97,5 +97,10 @@ export function posterArt(track,position){
   }
   const check=document.createElementNS(track.namespaceURI,'rect');
   for(const [k,v] of Object.entries({x:-6,y:-11,width:12,height:22,fill:'url(#check)',stroke:paper,'stroke-width':1.2}))check.setAttribute(k,v);
-  document.getElementById('finish').append(check);
+  const finish=document.getElementById('finish');
+  const title=document.createElementNS(track.namespaceURI,'title');
+  title.textContent='Estimated flying-lap timing line';
+  // Extend the stripe beyond the car marker so the line is visible at time zero.
+  check.setAttribute('height',38);check.setAttribute('y',-19);
+  finish.append(title,check);
 }

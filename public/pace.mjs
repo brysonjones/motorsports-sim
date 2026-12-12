@@ -14,7 +14,7 @@ export function pacePanel(event){
   $('raceTime').textContent=$('paceMedian').textContent=time(r.median);
   $('paceTitle').textContent=event.name+' · '+r.year;
   $('paceNotes').textContent='Median of '+total.toLocaleString('en-US')+' timed race laps, including pit stops, traffic and interruptions. The simulator runs one flying lap.'+(r.year!==2026?' This was the latest Grand Prix here through 2026.':'');
-  $('sampleNotes').textContent='Distance plot · '+r.traceYear+' median from '+r.samples+' laps by '+r.drivers+' drivers. Distance is estimated from speed and aligned to this map.'+(r.traceYear!==r.year?' The 2026 telemetry did not match this circuit.':'');
+  $('sampleNotes').textContent='Distance plot · '+r.traceYear+' median from '+r.samples+' laps by '+r.drivers+' drivers. Distance is estimated from speed and aligned at the estimated timing line.'+(r.traceYear!==r.year?' The 2026 telemetry did not match this circuit.':'');
   $('paceSource').textContent=(r.year===2021?'Jolpica':'OpenF1')+' laps ↗';
   $('paceSource').href=r.source;
   $('speedSource').href=r.telemetry;
