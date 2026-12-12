@@ -238,7 +238,7 @@ body:not(.design) .poster {width:min(100%,calc((100svh - 224px)*2.1))}
 #venueSelect {position:relative;display:flex;align-items:center;gap:10px;font-size:13px;min-height:40px}
 #venueSelect select {position:absolute;inset:0;width:100%;opacity:0}
 #venueSelect:focus-within {outline:2px solid var(--ink)}
-#trackName {font:italic 900 17px Archivo,sans-serif;letter-spacing:-.035em}
+#trackName {font:italic 900 clamp(17px,1.55vw,26px)/1 Archivo,Arial;letter-spacing:-.035em}
 .poster.other .venue {top:-21%;left:2%}
 body:not(.design) .poster.other h1 {font-size:7cqw}
 .poster.other .facts {font-size:clamp(10px,1.5cqw,16px);margin-top:.3em}
@@ -406,4 +406,89 @@ body:has(dialog[open]) {overflow:hidden}
   #weights {grid-template-columns:1fr 1fr;gap:4px 10px}
   #weights label {font-size:10px}
   #weights input {width:42px}
+}
+
+/* One clock for the field, one distance cursor for the two plots. */
+#overlay.race {grid-template-rows:auto auto minmax(130px,1fr) auto}
+#compareModes {display:flex;border:1px solid var(--ink)}
+#compareModes button {min-height:34px;padding:0 13px;font-size:12px}
+#compareModes button[aria-pressed=true] {color:var(--paper);background:var(--ink)}
+#compareModes button:focus-visible {outline-color:var(--ink)}
+#overlay .study-heading {gap:6px}
+#overlay .modelRow button i {font:600 11px/1 Plex,monospace;display:grid;place-items:center;border-radius:50%;height:18px;width:18px;color:white}
+[data-palette=club-green] #overlay .modelRow button i {color:#102522}
+#overlay .modelRow:has([aria-pressed=false]) {opacity:.58}
+#overlay.race .plotTitle {justify-content:start;gap:12px}
+#overlay.race #plotDistance {font-size:1.15em}
+.drive[data-state=finish]::before {content:"✓"}
+@media(max-width:1100px){
+  #compareModes button {padding:0 9px;min-height:30px;font-size:11px}
+  #overlay h2 {font-size:21px}
+}
+@media(max-width:480px){
+  #compareModes button {font-size:10px;padding:0 6px;min-width:34px}
+  #overlay h2 {font-size:clamp(15px,4.7vw,21px)}
+  #overlay .modelRow button i {width:14px;height:14px;font-size:9px}
+  #overlay.race .modelRow,#overlay.race .plotHead {grid-template-columns:1.5fr .92fr 1.13fr .94fr}
+}
+@media(orientation:landscape) and (max-height:650px) {
+  body:has(#overlay:not([hidden])) {min-height:560px}
+}
+#overlay {min-height:0;position:relative}
+#timing {width:100%;height:100%;position:absolute;inset:0}
+#plotArea {position:relative;min-width:0;min-height:0}
+#overlay.race #timing {touch-action:none}
+#raceInfo {position:absolute;pointer-events:none;font-size:12px;line-height:1.6;padding:4px 8px;background:var(--ink);color:var(--paper);white-space:nowrap;z-index:1}
+@media(orientation:landscape) and (max-height:780px) {
+  #overlay {padding:8px 0;gap:3px}
+  #overlay .modelRow button {min-height:28px}
+  #overlay .plotHead {padding:3px 0}
+}
+@media(orientation:landscape) and (max-height:650px) {
+  #overlay .modelRow button {min-height:23px}
+}
+@media(orientation:portrait){
+  body:has(#overlay:not([hidden])) main {grid-template-rows:minmax(370px,1.18fr) minmax(295px,1fr)}
+  body:has(#overlay:not([hidden])) {height:max(925px,100svh)}
+}
+@media(max-width:365px){
+  #overlay .modelRow button {font-size:8px;white-space:nowrap;gap:2px}
+}
+
+.instruments {gap:1vw}
+#venueSelect {padding-right:4px}
+@media(max-width:1150px){.instruments a {display:none}}
+@media(max-width:860px){.instruments .force {display:none}}
+@media(max-width:680px){
+  .instruments {display:grid;grid-template-columns:1fr 1fr 1fr;gap:2px 6px;padding:4px 0 7px}
+  .instruments .model {grid-column:2/-1;justify-self:end;gap:10px}
+  .instruments #driveState {justify-self:end;flex-direction:row;gap:4px}
+  .instruments #venueSelect,.instruments .model {min-height:38px;font-size:12px}
+  .instruments #trackName,.instruments #modelName {font-size:15px;max-width:none;white-space:nowrap}
+  .instruments #venueSelect {gap:7px}
+  body:has(#overlay:not([hidden])) main {grid-template-rows:minmax(384px,1.6fr) minmax(195px,1fr)}
+  body:has(#overlay:not([hidden])) {height:max(870px,100svh);min-height:870px}
+  #overlay.race {grid-template-rows:auto auto minmax(115px,1fr) auto}
+  #overlay .plotHead {padding:2px 0}
+  #overlay.race #chartTitles {font-size:10px}
+}
+@media(max-width:365px){
+  .instruments #trackName,.instruments #modelName {font-size:13px}
+}
+.model:focus-within {outline:0}
+#modelButton {text-align:left;gap:10px;min-height:38px;padding-right:3px}
+#modelButton small {white-space:nowrap}
+#modelTip,#modelList {position:absolute;top:calc(100% + 4px);left:0;z-index:12;width:min(338px,90vw);border:1px solid var(--ink);background:var(--paper);color:var(--ink);box-shadow:3px 3px var(--ink);font:13px/1.4 system-ui,sans-serif}
+#modelTip {pointer-events:none;display:none;padding:10px 12px;width:min(274px,90vw)}
+#modelButton[aria-expanded=false]:focus-visible + #modelTip {display:block}
+@media(hover:hover){
+  #modelButton[aria-expanded=false]:hover + #modelTip {display:block}
+}
+#modelList {max-height:calc(100svh - 172px);overflow:auto;padding:4px}
+#modelList button {display:grid;justify-items:start;text-align:left;padding:8px 10px;width:100%;gap:3px;justify-content:stretch}
+#modelList strong {font:italic 900 16px Archivo,Arial;letter-spacing:-.02em}
+#modelList button[aria-pressed=true] {box-shadow:inset 3px 0 var(--accent)}
+#modelList button:is(:hover,:focus-visible) {color:var(--paper);background:var(--ink);outline:0}
+@media(max-width:680px){
+  #modelTip,#modelList {left:auto;right:0}
 }

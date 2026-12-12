@@ -1,3 +1,4 @@
+import {modelPicker} from './model-picker.mjs';
 import {bookFor} from './season.mjs';
 import {trackFor,mapPoints} from './tracks.mjs';
 import {phase,comparison} from './compare.mjs';
@@ -108,7 +109,8 @@ function drawCircuit(track, points, suzuka) {
 function run(calendar,widths) {
   const event=calendar.find(e=>e.slug===url.searchParams.get('track'))||calendar[3];
   const suzuka=event.slug==='suzuka',meters=event.length,km=(meters/1000).toFixed(3);
-  const draw = drawCircuit($('track'),mapPoints(event),suzuka);
+  const points=mapPoints(event);
+  const draw = drawCircuit($('track'),points,suzuka);
   for(const e of calendar)$('venueMenu').add(new Option(String(e.round).padStart(2,'0')+' · '+e.name,e.slug));
   $('venueMenu').value=event.slug;
   $('venueMenu').onchange=()=>{
@@ -130,7 +132,7 @@ function run(calendar,widths) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let lap=0, playing=false, previous=null, frame;
   const {route,paths}=trackFor(event,widths,url.searchParams.get('line')!=='center');
-  const overlay=comparison(route,seek);
+  const overlay=comparison(route,points,seek,render);
   const closeup=follower(route,fast=>{
     if(fast===!!route.paths)return;
     config=studio.resetModel();
@@ -148,8 +150,10 @@ function run(calendar,widths) {
   const requested=modelId.indexOf(url.searchParams.get('model'));
   if(requested>=0)level=requested;
   $('model').value=level;
+  modelPicker($('model'));
   const studio=garage(route,(c,rebuild=true)=>{config=c;solve(rebuild)},seek,store,calendar,widths);
   function solve(rebuild=true){
+    const keepTime=overlay.duration();
     result=simulate(route,config,level);
     $('modelType').textContent=level===4?'Model · 7 DOF ride':'Model · steady state';
     $('modelName').textContent=models[level];
@@ -158,7 +162,7 @@ function run(calendar,widths) {
     if(!$('overlay').hidden)overlay.show(config,level,result);
     closeup.refresh(result,config);
     studio.refresh(config,level,result,rebuild);
-    seek(lap);
+    if(keepTime)seekTime(Math.min(elapsed,overlay.duration()));else seek(lap);
   }
   $('model').onchange=()=>{
     config=studio.resetModel();level=Number($('model').value);
@@ -176,31 +180,47 @@ function run(calendar,widths) {
     previous=null;
     render();
   }
+  function seekTime(seconds){
+    elapsed=seconds;
+    lap=atTime(result,Math.min(result.seconds,elapsed));
+    previous=null;render();
+  }
   function render() {
     draw(lap);
 
     const x=lap*route.n, i=Math.floor(x)%route.n;
     const z=result.samples[i], next=result.samples[(i+1)%route.n];
     const interp=key=>z[key]+(next[key]-z[key])*(x-Math.floor(x));
-    const [state,label]=phase(config,interp('ax'),interp('drag'));
+    const duration=overlay.duration(),finished=duration&&elapsed>=result.seconds;
+    const [state,label]=finished?['finish','Finished']:phase(config,interp('ax'),interp('drag'));
     $('driveState').dataset.state=state;$('driveState').textContent=label;
     $('car').setAttribute('fill',state==='brake'?'#ef4038':state==='power'?'#00a66d':'var(--accent)');
-    closeup.draw(lap);overlay.tick(lap);
-    $('speed').textContent=Math.round(interp('v')*3.6);
+    closeup.draw(lap);overlay.tick(lap,elapsed);
+    $('speed').textContent=finished?'—':Math.round(interp('v')*3.6);
     $('lat').textContent=(interp('ay')/9.80665).toFixed(2)+' g';
     $('lon').textContent=(interp('ax')/9.80665).toFixed(2)+' g';
     $('gear').textContent=z.gear;
     studio.tick(lap,z,interp);
-    const distance=Math.round(lap*meters);
+    const time=Math.min(duration,elapsed);
+    const max=duration?Math.round(duration*1000):meters;
+    if(Number(slider.max)!==max){
+      slider.max=max;
+      slider.step='1';
+      slider.setAttribute('aria-label',duration?'Race clock':'Lap position');
+      document.querySelector('.total').textContent=' / '+(duration?clock(duration):km);
+      $('units').textContent=duration?'':' km';
+    }
+    const distance=duration?Math.round(time*1000):Math.round(lap*meters);
     slider.value=distance;
-    slider.style.setProperty('--pos', (lap*100)+'%');
-    slider.setAttribute('aria-valuetext',distance+' meters');
-    $('distance').textContent=(distance/1000).toFixed(3);
+    slider.style.setProperty('--pos', (distance/max*100)+'%');
+    slider.setAttribute('aria-valuetext',duration?time.toFixed(3)+' seconds':distance+' meters');
+    $('distance').textContent=duration?clock(time):(distance/1000).toFixed(3);
   }
   function tick(now) {
     if (previous!==null) {
-      elapsed=(elapsed+(now-previous)*Number($('rate').value)/1000)%result.seconds;
-      lap=atTime(result,elapsed);
+      const duration=overlay.duration();
+      elapsed=(elapsed+(now-previous)*Number($('rate').value)/1000)%(duration?duration+2:result.seconds);
+      lap=atTime(result,Math.min(elapsed,result.seconds));
     }
     previous=now;
     render();
@@ -219,7 +239,17 @@ function run(calendar,widths) {
   $('play').onclick=()=>play(!playing);
   $('reset').onclick=()=>seek(0);
   $('rate').onchange=()=>{ $('rateText').textContent=$('rate').value+'×'; };
-  slider.oninput=()=>seek(slider.valueAsNumber/meters);
+  slider.oninput=()=>{
+    const duration=overlay.duration();
+    if(duration)seekTime(slider.value===slider.max?duration:slider.valueAsNumber/1000);
+    else seek(slider.valueAsNumber/meters);
+  };
+  slider.onkeydown=e=>{
+    const duration=overlay.duration();
+    if(!duration||!['ArrowLeft','ArrowRight'].includes(e.key))return;
+    e.preventDefault();
+    seekTime(Math.max(0,Math.min(duration,elapsed+(e.key==='ArrowLeft'?-.5:.5))));
+  };
   let resume=false;
   slider.onpointerdown=e=>{
     resume=playing;
@@ -237,13 +267,14 @@ function run(calendar,widths) {
   });
   solve();
   $('compareTab').onclick=()=>{
-    $('overlay').hidden=false;
+    if(!$('overlay').hidden)return;
     $('circuit').click();
     document.querySelector('.poster').hidden=true;
     $('overlay').hidden=false;
     $('circuit').setAttribute('aria-pressed','false');
     $('compareTab').setAttribute('aria-pressed','true');
     overlay.show(config,level,result);
+    previous=null;render();
     if(location.protocol!=='file:'){const u=new URL(location.href);u.searchParams.set('view','compare');history.replaceState(null,'',u)}
   };
   if(url.searchParams.get('view')==='compare')$('compareTab').click();

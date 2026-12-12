@@ -17,7 +17,6 @@
     </g></svg>Motorsports Sim</div>
     <nav aria-label="Workspace"><button id="circuit" aria-pressed="true">Circuit</button><button id="garage" aria-pressed="false">Garage · 3D</button><button id="compareTab" aria-pressed="false">Compare</button><button id="season" aria-haspopup="dialog">Season</button></nav>
     <div class="settings">
-      <label id="venueSelect"><span id="trackName"></span><span class="chevron"></span><select id="venueMenu" aria-label="2027 circuit"></select></label>
       <div class="picker">
         <button id="theme" aria-label="Choose color palette" aria-expanded="false" aria-controls="choices" title="Color palette">
           <span class="sample"></span><span class="chevron"></span>
@@ -34,12 +33,17 @@
     </div>
   </header>
   <section class="instruments" aria-label="Lap simulation">
-    <label class="model"><span><small id="modelType">Model · steady state</small><b id="modelName">Full car + aero</b></span><span class="chevron"></span>
-      <select id="model" aria-label="Simulation model">
+      <label id="venueSelect"><span><small>Track · 2027</small><b id="trackName"></b></span><span class="chevron"></span><select id="venueMenu" aria-label="2027 circuit"></select></label>
+    <div class="model">
+      <button id="modelButton" aria-expanded="false" aria-controls="modelList" aria-describedby="modelTip"><span><small id="modelType">Model · steady state</small><b id="modelName">Full car + aero</b></span><span class="chevron"></span>
+      </button>
+      <span id="modelTip" role="tooltip"></span>
+      <div id="modelList" role="group" aria-label="Simulation models" hidden></div>
+      <select hidden id="model" aria-label="Simulation model">
         <option value="0">Point mass</option><option value="1">Bicycle</option><option value="2">Full car</option><option value="3" selected>Full car + aero</option>
         <option value="4">Transient</option>
       </select>
-    </label>
+    </div>
     <div><small>Sim lap</small><b id="lapTime">—</b></div>
     <div><small>Speed</small><b><i id="light"></i><span id="speed">—</span> km/h</b></div>
     <div id="driveState" class="drive" data-state="coast">Coast</div>
@@ -71,10 +75,16 @@
       <div id="landmark" aria-hidden="true"></div>
     </div>
     <section id="overlay" hidden>
-      <div class="study-heading"><h2>Lap comparison</h2><button class="minor" id="plotMode">Show time gaps</button></div>
+      <div class="study-heading"><h2>Lap comparison</h2>
+        <div id="compareModes" role="group" aria-label="Comparison view">
+          <button data-mode="track" aria-pressed="true">On track</button>
+          <button data-mode="time" aria-pressed="false">Time</button>
+          <button data-mode="gaps" aria-pressed="false">Gaps</button>
+        </div>
+      </div>
       <div id="chartTitles" class="plotTitle"><span>Elapsed time · s</span><span id="plotDistance"></span></div>
-      <canvas id="timing" aria-label="Overlaid time traces for all five vehicle models. Use the lap slider to compare at the same location."></canvas>
-      <div class="plotTitle"><span>Start</span><span id="plotEnd"></span></div>
+      <div id="plotArea"><canvas id="timing" aria-label="Overlaid time traces for all five vehicle models. Use the lap slider to compare at the same location."></canvas><div id="raceInfo" hidden></div></div>
+      <div class="plotTitle" id="plotAxis"><span>Start</span><span id="plotEnd"></span></div>
       <div id="legends" aria-live="off"><div class="plotHead"><span>Model</span><span>Elapsed</span><span>Speed</span><span>State</span><span>Lap</span></div></div>
     </section>
     <section id="follow" aria-label="Racing line">
@@ -160,7 +170,7 @@
     <label class="scrubber">
       <input id="progress" aria-label="Lap position" type="range" min="0" max="5807" step="1" value="0">
     </label>
-    <div class="distance"><span id="distance">0.000</span><span class="total"> / 5.807</span> km</div>
+    <div class="distance"><span id="distance">0.000</span><span class="total"> / 5.807</span><span id="units"> km</span></div>
     <label class="rate"><span id="rateText">1×</span><span class="chevron"></span>
       <select id="rate" aria-label="Playback speed">
         <option value="0.25">0.25×</option><option value="0.5">0.5×</option>

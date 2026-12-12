@@ -8,7 +8,7 @@ An interactive circuit viewer for motorsports simulations. Choose from all 24 ro
 
 Use [Garage](https://motorsports-sim.pages.dev/?view=garage) to edit the shared **Base design** or adjust the current **Track setup** within [bounded ranges](docs/engine.md#baseline-and-track-setup). [Season](https://motorsports-sim.pages.dev/?view=season) searches one setup per circuit, holding that design fixed. Review the time and edits for each venue before applying the set in this tab. Expand **Scoring & track weights** to rescore the study, or export the results. See [how objectives and weights affect design selection](docs/objectives.md).
 
-[Compare](https://motorsports-sim.pages.dev/?view=compare) overlays the five model traces against reference distance. Switch to time gaps or scrub the plot to see braking, acceleration and speed at the same station. The [3D transient replay](https://motorsports-sim.pages.dev/?view=garage&model=transient) shows ride height, body roll, pitch and steering.
+[Compare](https://motorsports-sim.pages.dev/?view=compare) starts all five models together on one race clock. The numbered dots match the table. Hover a row or marker to read its gap and lap time. Click a model name to hide or show it. Red trails indicate braking and green trails indicate acceleration. Scrub elapsed time, or click the circuit to move the selected model there. Use **Time** or **Gaps** to compare laps at a common distance. The [3D transient replay](https://motorsports-sim.pages.dev/?view=garage&model=transient) shows ride height, body roll, pitch and steering.
 
 ## Run locally
 
