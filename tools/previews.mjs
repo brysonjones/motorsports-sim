@@ -22,6 +22,7 @@ const study=moduleURL((await read('study.mjs')).replace('./physics.mjs',physics)
 const search=moduleURL((await read('search.mjs')).replace('./study.mjs',study));
 const garage=moduleURL((await read('garage.mjs')).replace('./study.mjs',study)
   .replace('./physics.mjs',physics).replace('./search.mjs',search)
+  .replace('./help.mjs',await inline('help.mjs','text/javascript'))
   .replace('./car.mjs',await inline('car.mjs','text/javascript')));
 const app=(await read('app.mjs'))
   .replace('./garage.mjs',garage)

@@ -65,7 +65,7 @@ aside {border-left:1px solid var(--line);padding-left:2.5vw;display:flex;flex-di
 .param input::-webkit-inner-spin-button {appearance:none}
 .param+input[type=range] {height:24px;display:block;background-size:100% 2px;margin-bottom:4px}
 .param+input::-webkit-slider-thumb {width:12px;height:12px;border:2px solid var(--paper);box-shadow:0 0 0 1px var(--ink);background:var(--ink)}
-.off {opacity:.55}
+.off > :not(.field-help) {opacity:.55}
 input:disabled {cursor:default}
 .primary {background:var(--ink);color:var(--paper);padding:0 20px;font-size:14px;min-height:42px}
 .primary:hover {background:var(--accent);color:var(--ink)}
@@ -134,4 +134,30 @@ h2 {font-size:clamp(24px,2.1vw,44px)}
   #visual {min-height:0;height:clamp(159px,45vw,260px);flex:none}
   #insight b {font-size:clamp(10px,2.8vw,14px)}
   .design .analysis {gap:8px}
+}
+
+#coverage {font:13px/1.38 system-ui,sans-serif;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:8px}
+#coverage p {margin:0}
+#coverage p+p {margin-top:5px}
+#coverage strong {font-weight:700;margin-right:.3em}
+.field-help {margin-right:auto}
+.field-help button {min-width:26px;min-height:26px;cursor:help;display:flex}
+.field-help button span {border:1px solid currentColor;border-radius:50%;width:16px;height:16px;font:500 11px/14px Plex,monospace}
+.field-help button[aria-expanded=true] span {background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.field-help [role=tooltip] {position:fixed;z-index:10;width:min(272px,calc(100vw - 24px));padding:11px 14px;background:var(--ink);color:var(--paper);font:14px/1.42 system-ui,sans-serif;box-shadow:0 3px 0 var(--accent);text-wrap:pretty}
+.param > span:last-child {white-space:nowrap}
+@media(max-width:370px){
+  .param {font-size:11px;gap:2px}
+  .param input[type=number] {width:46px}
+  .param label {gap:4px}
+}
+@media(pointer:coarse) {
+  .field-help button {min-width:32px;min-height:32px}
+  .field-help button span {width:18px;height:18px;line-height:16px}
+}
+@media(min-width:761px) and (max-height:800px){
+  .param+input[type=range] {height:20px;margin-bottom:1px}
+  .param {min-height:26px}
+  #systems {margin-bottom:8px}
+  #hint {margin:4px 0 8px}
 }

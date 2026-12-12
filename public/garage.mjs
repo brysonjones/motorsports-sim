@@ -1,3 +1,4 @@
+import {explanations,coverage} from './help.mjs';
 import {systems,tunable,fields,snap} from './study.mjs';
 import {models,clock,defaults,vehicle} from './physics.mjs';
 const $=id=>document.getElementById(id);
@@ -68,7 +69,66 @@ export function garage(route,update,seek) {
     const c={...config,[key]:snap(key,value)};
     clear();update(c,rebuild);
   }
+  let openHelp;
+  function dismissHelp(){
+    if(!openHelp)return;
+    openHelp.tip.hidden=true;
+    openHelp.button.setAttribute('aria-expanded','false');
+    openHelp=null;
+  }
+  function addHelp(row,k,label,required,slider){
+    const wrapper=document.createElement('span');
+    wrapper.className='field-help';
+    const button=document.createElement('button');
+    button.type='button';
+    button.setAttribute('aria-label','About '+label);
+    button.setAttribute('aria-expanded','false');
+    button.innerHTML='<span aria-hidden="true">?</span>';
+    const tip=document.createElement('span');
+    tip.id='help-'+k;
+    tip.setAttribute('role','tooltip');
+    tip.hidden=true;
+    tip.textContent=explanations[k];
+    if(level<required)tip.textContent+=' Requires '+models[required]+(required<3?' or higher.':'.');
+    for(const control of [button,slider,...row.querySelectorAll('input')])
+      control.setAttribute('aria-describedby',tip.id);
+    wrapper.append(button,tip);
+    row.querySelector('label').after(wrapper);
+    function reveal(){
+      if(openHelp?.button===button)return;
+      dismissHelp();
+      openHelp={wrapper,button,tip};
+      button.setAttribute('aria-expanded','true');
+      tip.hidden=false;
+      const r=button.getBoundingClientRect();
+      const x=r.left+(r.width-tip.offsetWidth)/2;
+      tip.style.left=Math.max(10,Math.min(innerWidth-10-tip.offsetWidth,x))+'px';
+      tip.style.top=(r.top>=tip.offsetHeight+10?r.top-tip.offsetHeight:r.bottom)+'px';
+    }
+    wrapper.onpointerenter=e=>{if(e.pointerType==='mouse')reveal()};
+    wrapper.onpointerleave=e=>{
+      if(e.pointerType==='mouse' && openHelp?.button===button && !button.matches(':focus-visible'))dismissHelp();
+    };
+    button.onfocus=()=>{if(button.matches(':focus-visible'))reveal()};
+    button.onblur=()=>{if(openHelp?.button===button)dismissHelp()};
+    let wasOpen=false;
+    button.onpointerdown=()=>{wasOpen=openHelp?.button===button};
+    button.onclick=e=>{
+      if(e.pointerType!=='mouse' && e.detail && wasOpen && openHelp?.button===button)dismissHelp();
+      else reveal();
+    };
+  }
+  document.addEventListener('pointerdown',e=>{
+    if(!openHelp?.wrapper.contains(e.target))dismissHelp();
+  });
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')dismissHelp()});
+  window.addEventListener('resize',dismissHelp);
+  window.addEventListener('scroll',dismissHelp,{passive:true});
   function panel(){
+    dismissHelp();
+    const [included,excluded]=coverage(system,level);
+    $('included').textContent=included;
+    $('excluded').textContent=excluded;
     for(const b of $('systems').children)b.setAttribute('aria-pressed',b.textContent===system);
     $('fields').replaceChildren();
     const c=config;
@@ -99,9 +159,10 @@ export function garage(route,update,seek) {
           const original=config;clear();update(original,false);
         };
       }
+      addHelp(row,k,label,required,slider);
       $('fields').append(row,slider);
     }
-    $('hint').textContent=disabled?'Dimmed values need a higher model. Checked values can change during optimization.':'Checked values can change during optimization. Other inputs stay fixed.';
+    $('hint').textContent=disabled?'Dimmed inputs are inactive. Only checked values can change during optimization.':'Only checked values can change during optimization.';
     status();
   }
   for(const name of Object.keys(systems)){
