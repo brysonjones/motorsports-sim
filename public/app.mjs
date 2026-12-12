@@ -1,4 +1,5 @@
-import { project, circuit, advance } from './track.mjs';
+import { road, defaults, simulate, atTime, clock, models } from './physics.mjs';
+import { project, circuit } from './track.mjs';
 import { wheel } from './wheel.mjs';
 
 const $ = id => document.getElementById(id);
@@ -104,9 +105,31 @@ function run(geo) {
   slider.max=meters;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let lap=0, playing=false, previous=null, frame;
-  const duration=24; // Display time only. No timing or vehicle data is implied.
+  const route=road(project(geo.geometry.coordinates),meters);
+  let config={...defaults}, level=3, result, elapsed=0;
+  function solve(){
+    result=simulate(route,config,level);
+    $('modelName').textContent=models[level];
+    $('lapTime').textContent=clock(result.seconds);
+    seek(lap);
+  }
+  $('model').onchange=()=>{ level=Number($('model').value); solve(); };
+  function seek(fraction) {
+    lap=fraction;
+    const x=lap*route.n,i=Math.min(Math.floor(x),route.n-1);
+    elapsed=result.time[i]+(x-i)*(result.time[i+1]-result.time[i]);
+    previous=null;
+    render();
+  }
   function render() {
     draw(lap);
+    const x=lap*route.n, i=Math.floor(x)%route.n;
+    const z=result.samples[i], next=result.samples[(i+1)%route.n];
+    const interp=key=>z[key]+(next[key]-z[key])*(x-Math.floor(x));
+    $('speed').textContent=Math.round(interp('v')*3.6);
+    $('lat').textContent=(interp('ay')/9.80665).toFixed(2)+' g';
+    $('lon').textContent=(interp('ax')/9.80665).toFixed(2)+' g';
+    $('gear').textContent=z.gear;
     const distance=Math.round(lap*meters);
     slider.value=distance;
     slider.style.setProperty('--pos', (lap*100)+'%');
@@ -114,7 +137,10 @@ function run(geo) {
     $('distance').textContent=(distance/1000).toFixed(3);
   }
   function tick(now) {
-    if (previous!==null) lap=advance(lap,(now-previous)/1000,Number($('rate').value),duration);
+    if (previous!==null) {
+      elapsed=(elapsed+(now-previous)*Number($('rate').value)/1000)%result.seconds;
+      lap=atTime(result,elapsed);
+    }
     previous=now;
     render();
     frame=requestAnimationFrame(tick);
@@ -130,9 +156,9 @@ function run(geo) {
     $('playIcon').setAttribute('d',on?'M6 4h4v16H6zm8 0h4v16h-4z':'M6 3L21 12 6 21Z');
   }
   $('play').onclick=()=>play(!playing);
-  $('reset').onclick=()=>{ lap=0; previous=null; render(); };
+  $('reset').onclick=()=>seek(0);
   $('rate').onchange=()=>{ $('rateText').textContent=$('rate').value+'×'; };
-  slider.oninput=()=>{lap=slider.valueAsNumber/meters; previous=null; render();};
+  slider.oninput=()=>seek(slider.valueAsNumber/meters);
   let resume=false;
   slider.onpointerdown=e=>{
     resume=playing;
@@ -148,7 +174,7 @@ function run(geo) {
       play(!playing);
     }
   });
-  render();
+  solve();
   play(!reduced.matches);
 }
 

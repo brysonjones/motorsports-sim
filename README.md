@@ -2,7 +2,7 @@
 
 [Pacific](https://motorsports-sim.pages.dev/) · [Grand Prix](https://motorsports-sim.pages.dev/?palette=grand-prix) · [Club Green](https://motorsports-sim.pages.dev/?palette=club-green)
 
-An interactive circuit viewer for motorsports simulations. The first prototype traces Suzuka's Grand Prix layout with a single dot. Playback at 1× takes 24 seconds per lap at constant speed along the drawing. The distance readout scales with lap progress. This is a visual demo without vehicle physics or recorded telemetry.
+An interactive circuit viewer for motorsports simulations. The first prototype traces Suzuka's Grand Prix layout with a single dot. Four quasi-steady simulations provide a variable-speed lap, including combined tire forces and optional downforce. These are illustrative predictions. Read the [engineering plan, sources and 2027 rules coverage](docs/engine.md).
 
 ## Run locally
 

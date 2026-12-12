@@ -33,3 +33,7 @@ Use the palette switcher to compare the same view at the same point on a lap. Ve
 ## Sources
 
 [Formula 1's circuit guide](https://www.formula1.com/en/latest/article/circuit-guide-everything-you-need-to-know-about-the-suzuka-circuit.2BbgsRdkeux78UBGbmYiZV) identifies the Ferris wheel and 18 turns. [Event details](https://www.formula1.com/en/racing/2026/japan) give the 5.807 km lap distance. [Tomislav Bacinger's circuit data](https://github.com/bacinger/f1-circuits/blob/master/circuits/jp-1962.geojson) supplies the shape. This simplified line is appropriate for visualization.
+
+## Simulation workspace
+
+Keep the track poster as the first view. Use a narrow instrument strip to select the model and read speed and lap time. The garage gives the car the main field and reserves a side column for the active subsystem. Scrubbing coordinates the dot, speed trace and car pose. Orbiting the car reveals its geometry. A comparison keeps the starting setup visible until the user applies a candidate.

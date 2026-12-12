@@ -1,0 +1,41 @@
+# Suzuka vehicle design and lap simulation
+
+## Objective
+
+Minimize one dry, flying lap around the same 5,807 m line. Hold tire technology, ambient conditions, engine efficiency and available electrical energy fixed during setup searches. Show the fastest **evaluated** setup and the starting setup, with enough detail to reproduce both. This is an engineering sandbox. No performance prediction has been validated against a team car.
+
+## Delivery plan
+
+1. **Lap solver.** Project and smooth the public map, compute a periodic speed envelope, synchronize the map and telemetry, and compare four quasi-steady models. Check cornering on a circle, grip in combined loading, lap closure and the response to model changes.
+2. **Design study.** Expose model-specific inputs, run a bounded search in a worker, show changes, offer replay, apply and export. Verify that a replay reproduces the time and no result is worse than its seed.
+3. **Geometry and motion.** Build an original 3D open-wheel car with the solver's dimensions. Drive steering, wheel rotation, body attitude and load readouts from lap samples. Test rotation, playback, reduced motion, responsive layout and low graphics capability.
+4. **Calibration before higher precision.** Replace the public map with surveyed centerline, widths, banking, elevation and kerbs. Fit tire force versus load, slip and camber, brake and motor maps, ride heights and aero maps using data with permission. Compare simulated speed, acceleration and splits on held-out laps. Require convergence on mesh refinement, recorded input versions and residual plots before claiming real-world accuracy.
+5. **Transient verification.** Add sideslip, yaw rate, sprung roll/pitch/heave, four unsprung masses, wheel spin and damper curves. Validate with step steer, constant-radius sweeps, braking and bumps. Use [Chrono vehicle models](https://api.projectchrono.org/development/vehicle_models.html) as a multibody cross-check. A steady-state envelope misses transitions, as discussed in [SAE 2000-01-3563](https://saemobilus.sae.org/papers/lap-time-simulation-comparison-steady-state-quasi-static-transient-racing-car-cornering-strategies-2000-01-3563).
+6. **Joint design and control.** Solve track position, steering, throttle, brake, wing state and electrical deployment together by direct collocation with track boundaries, combined slip, state of charge and event limits. Re-run top designs under tire, weather and model uncertainty. Rank on held-out conditions and verify transient feasibility before selecting a design. Record regulatory revisions, evidence and unanswered checks per design.
+
+## Technical basis
+
+Milliken & Milliken, *Race Car Vehicle Dynamics*, SAE, 1995, is the modeling reference. The following connects the book to implementation decisions. All numerical calibration values here are illustrative.
+
+| Book sections | Implementation |
+| --- | --- |
+| 2.1, 2.4, 2.7, 9.3, 14.3 | Friction ellipse. Each axle spends part of its force budget turning. Tire friction coefficient declines with vertical load. |
+| 5.3–5.9, 7.1, 8.8 | Steady bicycle force and yaw equilibrium, linear slip angles for steering diagnostics and a fixed path. |
+| 7.4, 16.1, 18.4–18.5, 20.3 | Distribute roll moment between axles using elastic and geometric components. Compute pitch transfer and limit braking by the first axle to saturate. |
+| 3.9, 15.7, 15.12 | Use dynamic pressure times effective force areas. Aerodynamic balance changes individual axle loads. |
+| 6, 11, 17, 22 | Future transient response, test design, suspension kinematics and damping. Static wheel rates alone cannot identify a damper setup. |
+
+The spatial method follows the forward/backward concept in [TUM's lap time simulation](https://github.com/TUMFTM/laptime-simulation). This code is an independent implementation. The circuit is an illustrative map from [Bacinger](https://github.com/bacinger/f1-circuits), not a surveyed racing line. Sample a periodic polyline, smooth positions and compute signed curvature. Sweep cyclically until both propulsion and braking bounds hold. Segment time is twice the distance divided by the sum of endpoint speeds. Compare results only on the same mesh and model.
+
+## 2027 qualifying reference
+
+Pinned to [FIA Section C, Issue 05, 10 December 2026](https://www.fia.com/system/files/documents/fia_2027_f1_regulations_-_section_c_technical_-_iss_05_-_2026-12-10.pdf). Review the [FIA index, including Section B](https://www.fia.com/regulations/category/110) before changing this profile. These are selected screens for a normal dry qualifying lap. Passing them does not establish compliance.
+
+| Article | What is checked or assumed |
+| --- | --- |
+| C2.3.3 | Wheelbase at legality setup ≤ 3.4 m. |
+| C4.1–2, C4.7 | Qualifying minimum is 726 kg plus nominal tire mass. Use **46 kg as a placeholder** until the official value is supplied. On level ground front and rear masses must be at least 44% and 54% of the minimum respectively. Heat hazard provisions excluded. |
+| C5.1, C5.2 | Assume a 1.6 L V6. The 3,150 MJ/h ceiling gives 875 kW of fuel input. Constant efficiency approximates peak shaft power. RPM, cylinder and partial-load limits are not certified. |
+| C5.2.7–10 | Absolute DC limit 375 kW. Use at most 300 kW propulsion for this qualifying study and 4.5 MJ of usable state-of-charge swing. No harvesting. Event-specific speed curves in FIA-F1-DOC-111, sporting limits, per-lap recharge allowances and losses beyond the modeled efficiencies require further data. |
+| C9.6 | Eight fixed forward ratios modeled through their redline speeds. No shift transients or ratio nomination checks. |
+| C3, C10–C15 | Aerodynamic volumes, active states, suspension geometry, wheels, brakes, structural testing and cockpit requirements still need geometric or test evidence. The car is conceptual. |

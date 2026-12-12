@@ -12,11 +12,12 @@ const html=(await read('index.html'))
   .replace('href="mark.svg"', 'href="'+await inline('mark.svg','image/svg+xml')+'"')
   .replace(/<link rel="preload"[^>]*>/,'')
   .replace(/<link rel="stylesheet"[^>]*>/g,'');
-const css=((await read('brand.css'))+'\n'+await read('ui.css'))
+const css=((await read('brand.css'))+'\n'+await read('ui.css')+await read('studio.css'))
   .replace('./fonts/archivo.woff2',await inline('fonts/archivo.woff2','font/woff2'))
   .replace('./fonts/plex-mono.woff2',await inline('fonts/plex-mono.woff2','font/woff2'))
   .replace('grain.png',await inline('grain.png','image/png'));
 const app=(await read('app.mjs'))
+  .replace('./physics.mjs',await inline('physics.mjs','text/javascript'))
   .replace('./wheel.mjs',await inline('wheel.mjs','text/javascript'))
   .replace('./track.mjs',await inline('track.mjs','text/javascript'))
   .replace('./data/suzuka.geojson',await inline('data/suzuka.geojson','application/json'));
