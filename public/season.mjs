@@ -20,7 +20,7 @@ export function bookFor(slug){
   const key='motorsports-2027-v1';
   let saved;
   try{saved=JSON.parse(sessionStorage.getItem(key))}catch{}
-  const book={base:{...defaults},tunes:saved?.tunes||{},study:saved?.study||null,weights:saved?.weights||{},checked:saved?.checked};
+  const book={base:{...defaults},tunes:saved?.tunes||{},study:saved?.study?.version===2?saved.study:null,weights:saved?.weights||{},checked:saved?.checked};
   for(const k of Object.keys(fields)){
     const x=saved?.base?.[k];
     if(Number.isFinite(x))book.base[k]=adjusted(k,x);
@@ -45,13 +45,16 @@ function propose(route,base,keys,level){
   const fixed=route.paths?trajectory(route,baseline.offset):route;
   const shortLevel=Math.min(3,level);
   const pool=[];
-  let seed={...base},best=simulate(fixed,seed,shortLevel).seconds;
+  const startLap=simulate(fixed,base,shortLevel);
+  let seed={...base},best=startLap.valid?startLap.seconds:Infinity;
   const proposals=keys.filter(k=>fields[k][5]<=shortLevel);
   for(const k of proposals){
     const start=seed;
     for(const x of bounds(k,base)){
       if(start[k]===x)continue;
-      const setup={...start,[k]:x},seconds=simulate(fixed,setup,shortLevel).seconds;
+      const setup={...start,[k]:x},check=simulate(fixed,setup,shortLevel);
+      if(!check.valid)continue;
+      const {seconds}=check;
       pool.push({setup,seconds});
       if(seconds<best){best=seconds;seed=setup}
     }
@@ -69,7 +72,7 @@ function propose(route,base,keys,level){
   let winner=baseline,setup=base;
   for(const candidate of finalists){
     const lap=simulate(route,candidate,level);
-    if(!(lap.peakDemand>100)&&(lap.seconds<winner.seconds||winner.peakDemand>100)){
+    if(lap.valid&&(lap.seconds<winner.seconds||!winner.valid)){
       winner=lap;setup=candidate;
     }
   }
@@ -83,10 +86,10 @@ export function seasonStudy({calendar,widths,base,level,fast,keys},progress=()=>
     const {route}=trackFor(event,widths,fast);
     const {baseline,winner,setup,count}=propose(route,base,unlocked,level);
     const row={slug:event.slug,name:event.name,base:baseline.seconds,time:winner.seconds,
-      valid:!(winner.peakDemand>100),changes:differences(setup,base),count};
+      baseValid:baseline.valid,valid:winner.valid,errors:winner.checks.errors,changes:differences(setup,base),count};
     before+=row.base;after+=row.time;valid=valid&&row.valid;
     rows.push(row);
     progress({row,before,after,completed:rows.length});
   }
-  return {rows,before,after,base,level,fast,keys:unlocked,valid};
+  return {version:2,rows,before,after,base,level,fast,keys:unlocked,valid};
 }

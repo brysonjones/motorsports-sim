@@ -15,11 +15,11 @@ export function seasonPanel(calendar,widths,store,options,apply,save){
     $('scores').textContent=!valid||![...inputs.values()].some(i=>i.valueAsNumber>0)
       ? 'Use nonnegative weights with at least one positive value.'
       : !outcome?'Complete a season search to see the scores.'
-      : !stats?'Scores unavailable. Review grip limits.'
+      : !stats?'Scores unavailable. Review failed checks.'
       : 'Weighted mean '+gain(-stats.meanDeltaSeconds)+' / lap · '+pct(stats.meanDeltaPercent)
         +' · Worst '+outcome.rows.find(r=>r.slug===stats.worst.slug).name+' '+pct(stats.worst.pct)
         +' · Worst five mean '+pct(stats.tailMeanPercent);
-    $('seasonExport').disabled=!valid||!!outcome?.valid&&!stats;
+    $('seasonExport').disabled=!valid||![...inputs.values()].some(i=>i.valueAsNumber>0);
   }
   for(const {name,slug} of calendar){
     const label=document.createElement('label'),input=document.createElement('input');
@@ -38,9 +38,9 @@ export function seasonPanel(calendar,widths,store,options,apply,save){
   };
   function setRow(row){
     const cells=elements.get(row.slug).children;
-    cells[1].textContent=clock(row.base);
-    cells[2].textContent=clock(row.time);
-    cells[3].textContent=row.valid?gain(row.base-row.time):'Over grip';
+    cells[1].textContent=row.baseValid?clock(row.base):'Excluded';
+    cells[2].textContent=row.valid?clock(row.time):'Excluded';
+    cells[3].textContent=row.valid?(row.baseValid?gain(row.base-row.time):'—'):row.errors.join(', ');
     const details=cells[4].firstChild;
     details.hidden=false;
     const keys=Object.keys(row.changes);
@@ -58,7 +58,7 @@ export function seasonPanel(calendar,widths,store,options,apply,save){
     for(const e of calendar){
       const tr=document.createElement('tr');
       const u=new URL(location.href);
-      u.searchParams.set('track',e.slug);u.searchParams.set('view','garage');
+      u.searchParams.delete('at');u.searchParams.set('track',e.slug);u.searchParams.set('view','garage');
       tr.innerHTML='<td><a></a></td><td>—</td><td>—</td><td>—</td><td><details hidden><summary></summary><p></p></details></td>';
       tr.querySelector('a').textContent=String(e.round).padStart(2,'0')+' '+e.name;
       tr.querySelector('a').href=u.href;
@@ -75,7 +75,8 @@ export function seasonPanel(calendar,widths,store,options,apply,save){
     result.rows.forEach(setRow);
     $('seasonProgress').value=result.rows.length;
     $('seasonReport').textContent=clock(result.before)+' → '+clock(result.after)+' · '+gain(result.before-result.after);
-    if(!result.valid)$('seasonReport').textContent+=' · Review grip limits';
+    if(!result.valid)$('seasonReport').textContent='Study incomplete · Review failed checks';
+    else if(result.rows.some(r=>!r.baseValid))$('seasonReport').textContent=clock(result.after)+' · Baseline includes excluded laps';
     $('seasonApply').hidden=!result.valid;
     $('seasonExport').hidden=false;
   }
@@ -123,7 +124,7 @@ export function seasonPanel(calendar,widths,store,options,apply,save){
     if(!outcome?.valid)return;
     book.tunes=Object.fromEntries(outcome.rows.map(row=>[row.slug,row.changes]));
     store.save();apply();
-    $('seasonReport').textContent='Applied 24 setups in this tab · '+gain(outcome.before-outcome.after);
+    $('seasonReport').textContent='Applied 24 setups in this tab';
     $('seasonApply').hidden=true;
   };
   $('seasonExport').onclick=()=>save('motorsports-2027.json',JSON.stringify({

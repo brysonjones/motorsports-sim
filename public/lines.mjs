@@ -45,7 +45,9 @@ function fit(t,penalty){
   const {n,X,Y,normals}=t;
   const blank=()=>new Float64Array(n);
   const prev=blank(),d=blank(),x=blank(),y=blank(),ddx=blank(),ddy=blank();
-  for(let step=0;step<520;step++){
+  // Keep length weighting and smoothing scale comparable under refinement.
+  const resolution=n/720,weight=2+penalty/(resolution*resolution);
+  for(let step=0;step<520*resolution*resolution;step++){
     for(let i=0;i<n;i++){
       x[i]=X[i]+d[i]*normals[i][0];
       y[i]=Y[i]+d[i]*normals[i][1];
@@ -56,8 +58,8 @@ function fit(t,penalty){
     }
     for(let i=0;i<n;i++){
       const a=(i+n-1)%n,b=(i+1)%n;
-      const gx=ddx[a]+ddx[b]-(2+penalty)*ddx[i];
-      const gy=ddy[a]+ddy[b]-(2+penalty)*ddy[i];
+      const gx=ddx[a]+ddx[b]-weight*ddx[i];
+      const gy=ddy[a]+ddy[b]-weight*ddy[i];
       const next=bounded(t,i,d[i]-.058*(gx*normals[i][0]+gy*normals[i][1]));
       d[i]=next+step/(step+3)*(next-prev[i]);
       prev[i]=next;
@@ -74,7 +76,7 @@ export function trajectory(t,lateral){
   const steps=new Float64Array(n),angles=new Float64Array(n),curvature=new Float64Array(n);
   for(let i=0;i<n;i++){
     const j=(i+1)%n,dx=x[j]-x[i],dy=y[j]-y[i];
-    steps[i]=ds*Math.hypot(dx,dy)/Math.hypot(X[j]-X[i],Y[j]-Y[i]);
+    steps[i]=Math.hypot(dx,dy);
     angles[i]=Math.atan2(dy,dx);
   }
   for(let i=0;i<n;i++){
@@ -86,7 +88,9 @@ export function trajectory(t,lateral){
 export function selectPath(t,solve,refine){
   const options=[t,...t.paths];
   const laps=options.map(solve);
-  const fastest=(a,b)=>a.seconds<=b.seconds?a:b;
+  // Infeasible traces can be inspected but never outrank feasible laps.
+  const compare=(a,b)=>Number(!a.valid)-Number(!b.valid)||a.seconds-b.seconds;
+  const fastest=(a,b)=>compare(a,b)<=0?a:b;
   let best=laps.reduce(fastest);
   // Blend independently fast sectors over ~130 m around low-curvature joins.
   // Always re-solve the complete blended lap so braking can propagate across joins.
@@ -100,14 +104,14 @@ export function selectPath(t,solve,refine){
   for(let j=1;j<cuts.length;j++){
     const a=cuts[j-1],b=cuts[j];
     const duration=r=>r.time[b]-r.time[a];
-    const winner=laps.reduce((l,r)=>duration(l)<duration(r)?l:r);
+    const winner=laps.reduce((l,r)=>l.valid!==r.valid?fastest(l,r):duration(l)<duration(r)?l:r);
     sectors.push(winner);
     d.set(winner.offset.slice(a,b),a);
   }
   for(let sector=0;sector<sectors.length;sector++){
     const k=cuts[sector],left=sectors[(sector+sectors.length-1)%sectors.length],right=sectors[sector];
-    for(let j=-8;j<=8;j++){
-      const i=(k+j+t.n)%t.n,w=.5+.5*Math.sin(Math.PI*j/16);
+    for(let j=-Math.round(t.n/90);j<=Math.round(t.n/90);j++){
+      const i=(k+j+t.n)%t.n,w=.5+.5*Math.sin(Math.PI*j*45/t.n);
       d[i]=left.offset[i]*(1-w)+right.offset[i]*w;
     }
   }
@@ -118,7 +122,7 @@ export function selectPath(t,solve,refine){
     // alternatives and the reference with time-dependent states.
     const pool=options.map((track,i)=>({track,lap:laps[i]})).slice(1);
     pool.push({track:blend,lap:blended});
-    pool.sort((a,b)=>a.lap.seconds-b.lap.seconds);
+    pool.sort((a,b)=>compare(a.lap,b.lap));
     const center=refine(t,laps[0]);
     best=center;
     for(const {track,lap} of pool.slice(0,2))best=fastest(best,refine(track,lap));

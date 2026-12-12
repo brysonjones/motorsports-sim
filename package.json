@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
+    "validate": "node --test && node tools/validate.mjs",
     "build": "esbuild src/car.mjs --bundle --minify --format=esm --outfile=public/car.mjs",
     "benchmark": "node tools/benchmark.mjs"
   },

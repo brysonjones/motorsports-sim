@@ -1,3 +1,4 @@
+import {checkLap} from './limits.mjs';
 import {transient} from './dynamics.mjs';
 import {selectPath} from './lines.mjs';
 // SI internally. The public setup uses the units printed in the garage.
@@ -44,12 +45,38 @@ export function road(points,length=5807,n=720) {
     let sum=0,w=0;
     for(let j=-Math.ceil(42/ds);j<=Math.ceil(42/ds);j++){
       const k=Math.exp(-.5*(j*ds/13)**2);
-      sum+=a[(i+j+n)%n]*k;w+=k;
+      sum+=a[((i+j)%n+n)%n]*k;w+=k;
     }
     return sum/w;
   });
-  const X=smooth(x),Y=smooth(y);
-  const heading=X.map((_,i)=>Math.atan2(Y[(i+1)%n]-Y[i],X[(i+1)%n]-X[i]));
+  // Smooth changes in heading instead of blurring coordinates. The old
+  // centerline lost nearly half a step at Monaco while the clock kept ds.
+  const raw=x.map((a,i)=>Math.atan2(y[(i+1)%n]-y[i],x[(i+1)%n]-a));
+  const turns=raw.map((h,i)=>{
+    const change=h-raw[(i+n-1)%n];
+    return change-tau*Math.round(change/tau);
+  });
+  const angles=smooth(turns);
+  const heading=[0],X=[0],Y=[0];
+  for(let i=1;i<n;i++)heading.push(heading[i-1]+angles[i]);
+  const bias=Math.atan2(raw.reduce((s,h,i)=>s+Math.sin(h-heading[i]),0),raw.reduce((s,h,i)=>s+Math.cos(h-heading[i]),0));
+  for(let i=0;i<n;i++)heading[i]+=bias;
+  // Minimum-norm correction to the headings for periodic closure. The
+  // two rows of the Jacobian are -sin(heading) and cos(heading).
+  for(let step=0;step<8;step++){
+    const ex=heading.reduce((s,h)=>s+Math.cos(h),0)/n,ey=heading.reduce((s,h)=>s+Math.sin(h),0)/n;
+    if(Math.hypot(ex,ey)<1e-12)break;
+    let a=0,b=0,d=0;
+    for(const h of heading){a+=Math.sin(h)**2;b-=Math.sin(h)*Math.cos(h);d+=Math.cos(h)**2}
+    if(a*d-b*b<1e-10)throw Error('Degenerate route');
+    const k=n/(a*d-b*b),px=k*(d*ex-b*ey),py=k*(a*ey-b*ex);
+    for(let i=0;i<n;i++)heading[i]+=px*Math.sin(heading[i])-py*Math.cos(heading[i]);
+  }
+  for(let i=1;i<n;i++){
+    X[i]=X[i-1]+ds*Math.cos(heading[i-1]);
+    Y[i]=Y[i-1]+ds*Math.sin(heading[i-1]);
+  }
+  if(Math.hypot(X[n-1]+ds*Math.cos(heading[n-1]),Y[n-1]+ds*Math.sin(heading[n-1]))>1e-6)throw Error('Open route');
   const curvature=heading.map((h,i)=>{
     const a=h-heading[(i+n-1)%n];
     return (a-tau*Math.round(a/tau))/ds;
@@ -114,12 +141,30 @@ export function power(c,v,limit) {
 
 // Fixed-line quasi-steady flying lap. No assumption that the start is an apex.
 export function simulate(track,c=defaults,level=3) {
-  const solve=t=>fixedLap(t,c,level);
+  const solve=t=>checkLap(fixedLap(t,c,level),c);
   if(level!==4)return track.paths?selectPath(track,solve):solve(track);
   function refine(t,seed){
     let result=seed,prior;
     for(let pass=0;pass<4;pass++){
       const effects=transient(result,c);
+      // Conservative spatial regularization. A shortfall in adjacent cells
+      // can only lower available grip. Do not average away a local minimum.
+      for(const key of ['front','rear']){
+        const a=effects[key];
+        effects[key]=a.map((v,i)=>{
+          let min=v;
+          for(const dir of [-1,1]){
+            let d=0,j=i;
+            do{
+              const next=(j+dir+t.n)%t.n;
+              d+=t.steps?.[dir<0?next:j]??t.ds;
+              if(d<=8)min=Math.min(min,a[next]+d*.005);
+              j=next;
+            }while(d<8&&j!==i);
+          }
+          return min;
+        });
+      }
       for(let i=0;i<t.n;i++) {
         for(const key of ['front','rear','loss']){
           const next=effects[key][i];
@@ -129,12 +174,11 @@ export function simulate(track,c=defaults,level=3) {
       prior=effects;
       result=fixedLap(t,c,level,effects);
     }
-    return result;
+    transient(result,c,true);
+    result.peakDemand=Math.max(...result.samples.map(z=>z.peakDemand));
+    return checkLap(result,c);
   }
-  const best=track.paths?selectPath(track,solve,refine):refine(track,solve(track));
-  transient(best,c,true);
-  best.peakDemand=Math.max(...best.samples.map(z=>z.peakDemand));
-  return best;
+  return track.paths?selectPath(track,solve,refine):refine(track,solve(track));
 }
 function fixedLap(track,c,level,effects){
   const {n,ds,curvature:K,steps}=track;
@@ -176,11 +220,32 @@ function fixedLap(track,c,level,effects){
     v[j]=Math.sqrt(a*a+2*ds*low);
     return b-v[j];
   }
-  for(let pass=0;pass<10;pass++){
-    let change=0;
-    for(let i=n-1;i>=0;i--)change=Math.max(change,step((i+1)%n,i,-1));
-    for(let i=0;i<n;i++) change=Math.max(change,step(i,(i+1)%n,1));
-    if(change<1e-6)break;
+  function constrain(){
+    for(let pass=0;pass<10;pass++){
+      let change=0;
+      for(let i=n-1;i>=0;i--)change=Math.max(change,step((i+1)%n,i,-1));
+      for(let i=0;i<n;i++) change=Math.max(change,step(i,(i+1)%n,1));
+      if(change<1e-6)break;
+    }
+  }
+  constrain();
+  if(level===4){
+    // A short speed transition around braking and throttle changes.
+    const sq=v.map(x=>x*x);
+    for(let i=0;i<n;i++){
+      let sum=sq[i],weight=1;
+      for(const dir of [-1,1]){
+        let d=0,j=i;
+        do{
+          const next=(j+dir+n)%n;
+          d+=distance(dir<0?next:j);
+          const w=Math.exp(-.5*(d/4)**2);
+          sum+=w*sq[next];weight+=w;j=next;
+        }while(d<12&&j!==i);
+      }
+      v[i]=Math.min(v[i],Math.sqrt(sum/weight));
+    }
+    constrain();
   }
   const samples=[];
   let energy=0,travel=0;

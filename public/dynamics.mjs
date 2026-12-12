@@ -65,7 +65,7 @@ export function transient(lap,c,record=false,maxStep=.002){
   const {samples:a,time}=lap,n=a.length;
   const car=suspension(c);
   const effects={front:new Float64Array(n),rear:new Float64Array(n),loss:new Float64Array(n)};
-  const tires=corners.map(()=>({sx:0,sy:0,cx:0,cy:0}));
+  const tires=corners.map(()=>({sx:0,sy:0,cx:0,cy:0,tx:0,ty:0}));
   const f=c.front/100;
   let warm=n-1;
   while(warm>0 && time[n]-time[warm]<4)warm--;
@@ -97,7 +97,15 @@ export function transient(lap,c,record=false,maxStep=.002){
         const rx=Fx*fraction/Math.max(1,maxX),ry=Fy*fraction/Math.max(1,maxY);
         const demand=Math.hypot(rx,ry);
         const u=command(demand)/Math.max(demand,1e-9);
-        const cx=rx*u*maxX/Cx,cy=ry*u*maxY/Cy;
+        // Preview the change in equilibrium slip along the prescribed path.
+        // Invert the first-order lag approximately, with finite commands.
+        const tx=rx*u*maxX/Cx,ty=ry*u*maxY/Cy;
+        const ux=tx+(tx-state.tx)*.65*c.relax/dx;
+        const uy=ty+(ty-state.ty)*c.relax/dx;
+        state.tx=tx;state.ty=ty;
+        const request=Math.hypot(Cx*ux/Math.max(1,maxX),Cy*uy/Math.max(1,maxY));
+        const cap=Math.min(1,3/Math.max(1e-9,request));
+        const cx=ux*cap,cy=uy*cap;
         state.sx=relax(state.sx,state.cx,cx,dx,c.relax*.65);
         state.sy=relax(state.sy,state.cy,cy,dx,c.relax);
         state.cx=cx;state.cy=cy;

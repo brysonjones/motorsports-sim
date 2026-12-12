@@ -4,6 +4,8 @@
 
 Minimize a dry flying lap on the selected circuit or the sum across [24 rounds](#season-search). Suzuka (5,807 m) is the default. Hold tire technology, ambient conditions, engine efficiency and available electrical energy fixed during setup searches. Show the fastest **evaluated** setup and the starting setup, with enough detail to reproduce both. This is an engineering sandbox. No performance prediction has been validated against a team car.
 
+See [validation tests and limitations](validation.md) for the Monaco repair, independent checks and resolution study. The current solver revisions are QSS-3 and Transient-2.
+
 ## Delivery plan
 
 1. **Lap solver.** Project and smooth the public map, compute a periodic speed envelope, synchronize the map and telemetry, and compare four quasi-steady models. Check cornering on a circle, grip in combined loading, lap closure and the response to model changes.
@@ -25,7 +27,7 @@ Milliken & Milliken, *Race Car Vehicle Dynamics*, SAE, 1995, is the modeling ref
 | 3.9, 15.7, 15.12 | Use dynamic pressure times effective force areas. Aerodynamic balance changes individual axle loads. |
 | 6, 11, 17, 22 | Future transient response, test design, suspension kinematics and damping. Static wheel rates alone cannot identify a damper setup. |
 
-The spatial method follows the forward/backward concept in [TUM's lap time simulation](https://github.com/TUMFTM/laptime-simulation). This code is an independent implementation. Circuit layouts use illustrative maps from [Bacinger](https://github.com/bacinger/f1-circuits). Sample a periodic polyline, smooth positions and compute signed curvature. Sweep cyclically until both propulsion and braking bounds hold. Segment time is twice the distance divided by the sum of endpoint speeds. Compare results only on the same mesh, line mode and model.
+The spatial method follows the forward/backward concept in [TUM's lap time simulation](https://github.com/TUMFTM/laptime-simulation). This code is an independent implementation. Circuit layouts use illustrative maps from [Bacinger](https://github.com/bacinger/f1-circuits). Sample a periodic polyline and smooth the signed heading increments. Integrate with uniform metric steps and apply minimum-norm heading corrections to close the loop. Sweep cyclically until both propulsion and braking bounds hold. Segment time is twice the distance divided by the sum of endpoint speeds. Compare results only on the same mesh, line mode and model.
 
 ## 2027 qualifying reference
 
@@ -59,7 +61,7 @@ The [garage](https://motorsports-sim.pages.dev/?view=garage) uses a local Three.
 
 ## Original Suzuka centerline benchmark
 
-In the 720-station centerline study, the best of 147 evaluated designs improved from 100.0824 s to 99.5809 s. Raising wing incidence from 18° to 24° and shifting front balance to 42.5% were part of a package that traded top speed for corner speed. The combined effect is measurable within this model. The individual contribution of each change would require separate runs. On 2,880 stations, the same pair gave 100.4999 s and 100.0255 s. Use relative changes within each resolution. Absolute time has not converged to millisecond accuracy.
+Before the distance correction, in the 720-station centerline study, the best of 147 evaluated designs improved from 100.0824 s to 99.5809 s. Raising wing incidence from 18° to 24° and shifting front balance to 42.5% were part of a package that traded top speed for corner speed. The combined effect is measurable within this model. The individual contribution of each change would require separate runs. On 2,880 stations, the same pair gave 100.4999 s and 100.0255 s. Use relative changes within each resolution. Absolute time has not converged to millisecond accuracy.
 
 ## Racing line and main camera
 
@@ -74,11 +76,11 @@ The vehicle center must stay at least 1.55 m inside each estimated boundary at e
 ### Path selection and verification
 
 1. Generate seven bounded alternatives by moving the reference points along local normals. Accelerated projected gradient minimizes a discrete bending cost with several signed length weights. Shorter and wider arcs compete. Two variants shift corner timing early or late.
-2. Compute signed curvature and segment lengths for each trajectory. Segment distances scale with the ratio between the offset and reference chord lengths. Preserve electrical deployment zones in reference coordinates so searching a different line cannot unlock extra boost zones.
+2. Compute signed curvature and segment lengths for each trajectory. Each offset segment uses its Euclidean chord length in meters. Preserve electrical deployment zones in reference coordinates so searching a different line cannot unlock extra boost zones.
 3. Score the seven alternatives and the centerline with the current vehicle and model. Select the fastest splits over nine intervals and blend the offset profiles at joins. Re-simulate this ninth route as a complete lap to include the effects of braking and corner exits. Keep the fastest complete lap, including the centerline as a fallback.
 4. Repeat for each setup evaluated by the garage optimizer in optimized mode. In centerline mode all setups follow the fixed reference. Neither mode proves a global optimum. The full-car and point-mass models can prefer different paths.
 
-The default full-car + aero simulation produced 100.082 s on the centerline and 93.222 s on the searched line in this version. The size of the difference depends on the coarse reference map and assumed parameters. It is not a claim about the performance of a real car.
+The default full-car + aero simulation produced 100.082 s on the centerline and 93.222 s on the searched line in the original implementation, before the distance correction. The size of the difference depends on the coarse reference map and assumed parameters. It is not a claim about the performance of a real car.
 
 ## Transient model
 
@@ -125,3 +127,12 @@ From the repository root, run `node tools/season-study.mjs 3` for Full car + aer
 [Compare](https://motorsports-sim.pages.dev/?view=compare) opens a synchronized race. Each lap inverts its cumulative time array independently. The map shows positions along the reference circuit and the close-up follows the selected model’s lateral offset. Each gap is the time since the current leader crossed that car’s position. The first finisher remains the reference. Hidden cars still count. All cars wait at the line until the last finishes and the replay loops after two simulated seconds. The **Time** plot compares five cumulative times against common reference distance. Each model chooses its own line in optimized mode. Switch to centerline to isolate differences on a shared path. The gap view subtracts the time trace of the fastest complete lap, which may trail at an intermediate station. Hiding a trace keeps that reference fixed.
 
 Red indicates estimated braking force exceeding 100 N after accounting for resistance. Green indicates forward acceleration above 0.15 m/s². Other samples show slowing or steady travel. These states are inferred from the solver. In 3D, axle heights combine static ride height with heave and pitch about the CG. The first four models use only the estimates they support. Transient integrates body and wheel motion. Motion 2× exaggerates movement for inspection while numbers and times stay physical model outputs.
+
+
+## Distance and transient corrections
+
+The original coordinate filter compressed tight bends while the planner continued to count full reference steps. The new filter operates on changes in heading. A two-component closure constraint distributes the endpoint correction over the loop. The line planner scales its objective weights, iteration budget and sector blending distance with station count. A reference map still carries uncertainty even after internal distances agree.
+
+The transient controller anticipates the change in target equilibrium slip over one spatial step using relaxation length times slip gradient. The combined command is bounded at brush saturation. The relaxed slip state still evolves through the original differential law. This represents a driver with path preview. Grip corrections can only reduce available grip when a nearby station has a lower value, with an allowance of 0.005 per meter over 8 m. A 4 m Gaussian transition applied to squared speed can only lower the provisional speed. The solver then reapplies the full forward and backward force constraints. These smoothing distances are numerical assumptions.
+
+The [test suite](validation.md) checks this behavior by independently recovering curvature, distance and energy from replay data. Lap and season optimizers discard candidates that fail runtime limits. The reference and result of an older season study must be recomputed after the solver revision.

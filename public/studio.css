@@ -492,3 +492,6 @@ body:has(dialog[open]) {overflow:hidden}
 @media(max-width:680px){
   #modelTip,#modelList {left:auto;right:0}
 }
+#lapChecks {font-size:12px;line-height:1.6}
+#lapChecks summary {cursor:pointer}
+#lapChecks a {font-size:11px;text-underline-offset:3px}

@@ -12,7 +12,7 @@ export function comparison(route,points,seek,redraw){
   const map=replayMap(route,points);
   let mode='track',field=[],tags=[],hover=null,pointer=null;
   const racing=()=>!$('overlay').hidden&&mode==='track';
-  const duration=()=>racing()&&data?Math.max(...data.map(lap=>lap.seconds)):0;
+  const duration=()=>racing()&&data?Math.max(...data.map(lap=>lap.valid?lap.seconds:0))||current.seconds:0;
   const canvas=$('timing'),ctx=canvas.getContext('2d');
   let data,config,active,position=0,gaps=false,current;
   const rows=models.map((name,j)=>{
@@ -68,18 +68,18 @@ export function comparison(route,points,seek,redraw){
     const info=$('raceInfo');
     info.hidden=true;
     if(racing()){
-      tags=map.draw(ctx,w,h,field.filter(c=>visible(c.index)),colors,ink,getComputedStyle(document.documentElement).getPropertyValue('--paper').trim(),dark);
+      tags=map.draw(ctx,w,h,field.filter(c=>visible(c.index)&&data[c.index].valid),colors,ink,getComputedStyle(document.documentElement).getPropertyValue('--paper').trim(),dark);
       const tag=tags.find(t=>t.index===hover)??(pointer&&tags.find(t=>Math.hypot(t.tx-pointer.x,t.ty-pointer.y)<16||Math.hypot(t.x-pointer.x,t.y-pointer.y)<8));
       if(tag){
         const j=tag.index;
-        info.textContent=models[j]+' · '+rows[j].children[1].textContent+' · '+clock(data[j].seconds);
+        info.textContent=models[j]+' · '+rows[j].children[1].textContent+' · '+rows[j].lastChild.textContent;
         info.hidden=false;
         info.style.left=Math.max(0,Math.min(w-info.offsetWidth,tag.tx-info.offsetWidth/2))+'px';
         info.style.top=(tag.ty>info.offsetHeight+20?tag.ty-info.offsetHeight-16:tag.ty+16)+'px';
       }
       return;
     }
-    const denom=route.n,ref=data.reduce((a,b)=>a.seconds<b.seconds?a:b);
+    const denom=route.n,ref=data.reduce((a,b)=>a.valid!==b.valid?(a.valid?a:b):a.seconds<b.seconds?a:b);
     const val=(r,i)=>r.time[i]-(gaps?ref.time[i]:0);
     const step=gaps?5:30;
     let lo=0,hi=0;
@@ -93,7 +93,7 @@ export function comparison(route,points,seek,redraw){
     }
     data.forEach((r,j)=>{
       const row=rows[j];
-      if(row.firstChild.getAttribute('aria-pressed')==='false')return;
+      if(!r.valid||row.firstChild.getAttribute('aria-pressed')==='false')return;
       ctx.lineWidth=j===active?3:1.85;
       ctx.setLineDash([[],[6,3],[2,2],[12,2],[8,2,2,2]][j]);
       ctx.strokeStyle=colors[j];ctx.beginPath();
@@ -115,12 +115,13 @@ export function comparison(route,points,seek,redraw){
     data.forEach((r,j)=>{
       const car=field[j],u=(car?.fraction??f)*route.n,i=Math.min(Math.floor(u),route.n-1);
       const z=r.samples[i],state=phase(config,z.ax,z.drag),cols=rows[j].children;
-      cols[1].textContent=race?(seconds===0?'Start':car.leader?'Leader':'+'+car.gap.toFixed(3)+' s'):clock(r.time[i]+(u-i)*(r.time[i+1]-r.time[i]));
+      cols[1].textContent=!r.valid?'—':race?(seconds===0?'Start':car.leader?'Leader':'+'+car.gap.toFixed(3)+' s'):clock(r.time[i]+(u-i)*(r.time[i+1]-r.time[i]));
       cols[2].textContent=car?.finished?'—':Math.round(sample(r.v,u)*3.6)+' km/h';
       if(car)car.phase=state[0];
       cols[3].dataset.state=car?.finished?'finish':state[0];
       cols[3].textContent=car?.finished?'Finished':state[1];
-      cols[4].textContent=clock(r.seconds);
+      cols[4].textContent=r.valid?clock(r.seconds):'Excluded';
+      cols[4].title=r.checks.errors.join(', ');
     });
     paint();
   }

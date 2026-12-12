@@ -114,7 +114,7 @@ function run(calendar,widths) {
   for(const e of calendar)$('venueMenu').add(new Option(String(e.round).padStart(2,'0')+' · '+e.name,e.slug));
   $('venueMenu').value=event.slug;
   $('venueMenu').onchange=()=>{
-    const next=new URL(location.href);next.searchParams.set('track',$('venueMenu').value);location.href=next;
+    const next=new URL(location.href);next.searchParams.delete('at');next.searchParams.set('track',$('venueMenu').value);location.href=next;
   };
   $('trackName').textContent=$('setupTrack').textContent=event.name;
   document.title=event.name+' · Motorsports Sim';
@@ -157,7 +157,8 @@ function run(calendar,widths) {
     result=simulate(route,config,level);
     $('modelType').textContent=level===4?'Model · 7 DOF ride':'Model · steady state';
     $('modelName').textContent=models[level];
-    $('lapTime').textContent=clock(result.seconds);
+    $('lapTime').textContent=result.valid?clock(result.seconds):'Excluded';
+    $('lapTime').title=result.valid?'Open Garage for lap checks':result.checks.errors.join(', ')+' · See Garage';
     route.current=result.offset;
     if(!$('overlay').hidden)overlay.show(config,level,result);
     closeup.refresh(result,config);
@@ -278,7 +279,10 @@ function run(calendar,widths) {
     if(location.protocol!=='file:'){const u=new URL(location.href);u.searchParams.set('view','compare');history.replaceState(null,'',u)}
   };
   if(url.searchParams.get('view')==='compare')$('compareTab').click();
-  play(!reduced.matches);
+  const at=Number(url.searchParams.get('at'));
+  const pinned=url.searchParams.has('at')&&Number.isFinite(at)&&at>=0&&at<=meters;
+  if(pinned)seek(at/meters);
+  play(!reduced.matches&&!pinned);
   if(url.searchParams.get('view')==='season')$('season').click();
 }
 

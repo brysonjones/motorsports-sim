@@ -1,3 +1,4 @@
+import {lockDegrees,rateDegrees} from './limits.mjs';
 import {seasonPanel} from './calendar-ui.mjs';
 import {explanations,coverage} from './help.mjs';
 import {systems,tunable,fields,adjustments,bounds,adjusted} from './study.mjs';
@@ -218,11 +219,16 @@ export function garage(route,update,seek,store,calendar,widths) {
     config=c;level=l;result=r;
     average=r.samples.reduce((total,z)=>total+(l===4?z.heave*1000:z.down/(2*(c.springF+c.springR))),0)/r.samples.length;
     $('cornerData').hidden=l!==4;
-    if(l===4){
-      const peak=Math.max(...r.samples.map(z=>z.peakDemand));
-      $('residual').hidden=peak<=100;
-      $('residual').textContent='Peak demand reaches '+peak.toFixed(1)+'% of available grip. Treat this setup as provisional.';
-    }
+    const checks=r.checks;
+    $('lapChecks').firstElementChild.textContent=r.valid?'Lap checks · Within modeled limits':'Excluded · '+checks.errors.join(', ');
+    const report=[
+      'Peak steering '+checks.lock.toFixed(1)+'° / '+lockDegrees+'°',
+      'Steering rate '+checks.rate.toFixed(1)+'°/s / '+rateDegrees+'°/s'
+    ];
+    if(l===4)report.push('Peak tire demand '+r.peakDemand.toFixed(1)+'%',
+      'Minimum axle ride height '+checks.clearance.toFixed(1)+' mm',
+      'Tire force mismatch '+(100*checks.rms).toFixed(2)+'% RMS · '+(100*checks.peakMismatch).toFixed(2)+'% peak');
+    $('residual').textContent=report.join(' · ');
     $('lineMode').textContent=route.paths?'Optimized line':'Centerline';
     if(rebuild)panel();else status();
     const s=path(r);
@@ -287,16 +293,16 @@ export function garage(route,update,seek,store,calendar,widths) {
     w.onerror=()=>{clear();$('study').hidden=false;$('report').textContent='Search failed. Reload and retry.';status()};
     w.onmessage=({data})=>{
       if(worker!==w)return;
-      if(!data.study){$('report').textContent=data.count+' setups · '+(Number.isFinite(data.time)?'Best '+clock(data.time):'Checking tire limits…');return}
+      if(!data.study){$('report').textContent=data.count+' setups · '+(Number.isFinite(data.time)?'Best '+clock(data.time):'Checking physical limits…');return}
       study=data.study;worker.terminate();worker=null;
       status();
       if(!Number.isFinite(study.seconds)){
-        $('report').textContent='All tested setups exceed tire grip. Adjust the setup or unlock more variables.';
+        $('report').textContent='All tested setups failed lap checks. Adjust the setup or unlock more variables.';
         return;
       }
       const diff=base.seconds-study.seconds;
-      $('report').textContent=study.history.length+' setups · '+clock(base.seconds)+' → '+clock(study.seconds)+' · '+(diff>0?diff.toFixed(3)+' s faster':base.peakDemand>100?'Within tire limits':'No improvement found');
-      if(study.excluded)$('report').textContent+=' · '+study.excluded+' over grip limit';
+      $('report').textContent=study.history.length+' setups · '+clock(base.seconds)+' → '+clock(study.seconds)+' · '+(diff>0?diff.toFixed(3)+' s faster':!base.valid?'Within modeled limits':'No improvement found');
+      if(study.excluded)$('report').textContent+=' · '+study.excluded+' failed lap checks';
       $('decide').hidden=false;
       $('changes').replaceChildren();
       for(const k of study.keys){
@@ -319,7 +325,7 @@ export function garage(route,update,seek,store,calendar,widths) {
   $('apply').onclick=()=>{const winner=study.best;clear();store.store(winner,design);update(winner)};
   $('download').onclick=()=>save(route.slug+'-study.json',JSON.stringify({
     circuit:route.name,meters:route.length,stations:route.n,model:models[level],
-    line:route.paths?'Optimized':'Centerline',solver:level===4?'Transient-1':'QSS-2',rules:'2027-C05 partial',seed,...study
+    line:route.paths?'Optimized':'Centerline',solver:level===4?'Transient-2':'QSS-3',rules:'2027-C05 partial',seed,...study
   },null,2));
   function tick(lap,z,interp){
     if($('workbench').hidden)return;

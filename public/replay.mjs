@@ -8,7 +8,9 @@ export function fieldAt(laps,seconds){
     const fraction=finished?1:atTime(r,Math.max(0,seconds));
     return {index,fraction,finished,time:Math.max(0,Math.min(seconds,r.seconds))};
   });
-  const first=field.reduce((a,b)=>b.fraction>a.fraction||
+  const eligible=field.filter(car=>laps[car.index].valid!==false);
+  if(!eligible.length)return field;
+  const first=eligible.reduce((a,b)=>b.fraction>a.fraction||
     (b.fraction===a.fraction&&b.time<a.time)?b:a);
   const t=laps[first.index].time;
   for(const car of field){

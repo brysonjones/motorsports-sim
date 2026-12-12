@@ -4,7 +4,7 @@ export function score(rows,weights={}) {
   const gaps=[];
   for(const row of rows){
     const w=weights[row.slug]??1;
-    if(!Number.isFinite(w)||w<0||!(row.base>0&&row.time>0)||!Number.isFinite(row.base+row.time)||!row.valid)return null;
+    if(!Number.isFinite(w)||w<0||!(row.base>0&&row.time>0)||!Number.isFinite(row.base+row.time)||!row.valid||row.baseValid===false)return null;
     const difference=row.time-row.base;
     const pct=100*difference/row.base;
     gaps.push({slug:row.slug,pct});

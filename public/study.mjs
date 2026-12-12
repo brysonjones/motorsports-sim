@@ -85,8 +85,8 @@ export function optimize(track,config,level,keys,onProgress=()=>{},base){
     if(seen.has(id)||screen(candidate).length)return;
     seen.add(id);
     const lap=simulate(track,candidate,level),t=lap.seconds;
-    const eligible=level!==4||lap.peakDemand<=100;
-    history.push({seconds:t,setup:candidate,eligible,peakDemand:lap.peakDemand});
+    const eligible=lap.valid;
+    history.push({seconds:t,setup:candidate,eligible,errors:lap.checks.errors,peakDemand:lap.peakDemand});
     if(eligible && t<seconds){seconds=t;best=candidate}
     if(history.length%(level===4?2:8)===0)onProgress(history.length,seconds);
   }

@@ -10,6 +10,10 @@ Use [Garage](https://motorsports-sim.pages.dev/?view=garage) to edit the shared 
 
 [Compare](https://motorsports-sim.pages.dev/?view=compare) starts all five models together on one race clock. The numbered dots match the table. Hover a row or marker to read its gap and lap time. Click a model name to hide or show it. Red trails indicate braking and green trails indicate acceleration. Scrub elapsed time, or click the circuit to move the selected model there. Use **Time** or **Gaps** to compare laps at a common distance. The [3D transient replay](https://motorsports-sim.pages.dev/?view=garage&model=transient) shows ride height, body roll, pitch and steering.
 
+## Vehicle validation
+
+[Inspect the Monaco hairpin](https://motorsports-sim.pages.dev/?track=monaco&model=transient&at=364). Expand **Lap checks** in Garage for steering, grip, ride height and tire-force tracking. See the [test progression and results](docs/validation.md). Run `npm run validate` for all tests and the 240-lap calendar audit.
+
 ## Run locally
 
 Serve the static files with `python3 -m http.server 8000 --directory public`. Open [Pacific](http://localhost:8000/) (default), [Grand Prix](http://localhost:8000/?palette=grand-prix) or [Club Green](http://localhost:8000/?palette=club-green). Use the swatches to switch colors without resetting playback. The space bar toggles playback when the page has focus. The distance slider accepts arrow keys. Reduced motion starts the lap paused.

@@ -45,3 +45,9 @@ test('all model positions invert the same race clock on a simulated Suzuka lap',
   const fastest=Math.min(...runs.map(r=>r.seconds));
   for(const car of fieldAt(runs,200))assert.ok(Math.abs(car.gap-(runs[car.index].seconds-fastest))<1e-8);
 });
+
+test('a rejected trace cannot lead the comparison',()=>{
+  const cars=fieldAt([{...laps[0],valid:false},laps[1]],11);
+  assert.ok(cars[1].leader);
+  assert.ok(!cars[0].leader);
+});

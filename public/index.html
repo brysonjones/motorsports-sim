@@ -126,8 +126,12 @@
             <thead><tr><th>Wheel</th><th>Load<br>N</th><th>Travel<br>mm</th><th>Slip angle<br>deg</th><th>Slip ratio<br>%</th><th>Grip used<br>%</th></tr></thead>
             <tbody></tbody>
           </table>
-          <div id="residual" hidden></div>
         </section>
+        <details id="lapChecks">
+          <summary>Lap checks</summary>
+          <div id="residual"></div>
+          <a href="https://github.com/brysonjones/motorsports-sim/blob/main/docs/validation.md" target="_blank" rel="noopener">Validation tests and limits ↗</a>
+        </details>
         <div class="graph">
           <div class="plotTitle"><span>Speed · km/h</span><span id="traceKey">Current setup</span></div>
           <svg id="trace" viewBox="0 0 1000 160" preserveAspectRatio="none" role="img" aria-label="Speed over distance. Use the lap position slider to seek.">
