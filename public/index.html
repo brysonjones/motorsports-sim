@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en" data-palette="pacific">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Suzuka Circuit · Motorsports Sim</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="brand.css">
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body>
+  <header>
+    <div class="wordmark"><svg viewBox="0 0 58 36" aria-hidden="true"><g transform="translate(15) skewX(-23)" fill="currentColor">
+      <path d="M0 0h14v12H0zM28 0h14v12H28zM14 12h14v12H14zM0 24h14v12H0zM28 24h14v12H28z"/>
+    </g></svg>Motorsports Sim</div>
+    <div class="settings">
+      <div class="picker">
+        <button id="theme" aria-label="Choose color palette" aria-expanded="false" aria-controls="choices" title="Color palette">
+          <span class="sample"></span><span class="chevron"></span>
+        </button>
+        <div id="choices" hidden>
+          <button data-palette="grand-prix"><span class="sample"></span>Grand Prix</button>
+          <button data-palette="club-green"><span class="sample"></span>Club Green</button>
+          <button data-palette="pacific"><span class="sample"></span>Pacific</button>
+        </div>
+      </div>
+      <button id="expand" aria-label="Enter fullscreen" title="Enter fullscreen">
+        <svg viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></svg>
+      </button>
+    </div>
+  </header>
+  <main>
+    <div class="poster">
+      <div class="venue">
+        <h1>Suzuka</h1>
+        <div class="facts"><span class="flag"></span>Japan <i></i> 5.807 km <i></i> 18 turns</div>
+      </div>
+      <svg id="map" viewBox="0 0 1200 520" role="img" aria-label="Suzuka Circuit, Japan. A single dot follows the figure-eight Grand Prix course.">
+        <defs>
+          <pattern id="check" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="var(--paper)"/><path d="M0 0h4v4H0zm4 4h4v4H4z" fill="var(--ink)"/></pattern>
+        </defs>
+        <g fill="none" stroke="currentColor" stroke-linejoin="round">
+          <path id="pit" stroke-width="2.2"/>
+          <g id="kerbs" stroke-width="4.5"></g>
+          <path id="track" stroke-width="15"/>
+          <g id="finish"><rect x="-6" y="-9" width="12" height="18" stroke="none" fill="url(#check)"/></g>
+          <g id="bridge"><path stroke="var(--paper)" stroke-width="26"/><path stroke-width="15"/></g>
+          <path id="trail" stroke="var(--accent)" stroke-width="7" stroke-linecap="round"/>
+          <circle id="car" r="13" stroke-width="4" stroke="var(--paper)" fill="var(--accent)"/>
+        </g>
+      </svg>
+      <div id="landmark" aria-hidden="true"></div>
+    </div>
+    <p id="error" role="alert" hidden>Unable to load Suzuka. <a href="./">Retry</a></p>
+  </main>
+  <footer aria-label="Playback">
+    <button id="play" aria-label="Pause" title="Pause">
+      <svg viewBox="0 0 24 24"><path id="playIcon" d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg>
+    </button>
+    <button id="reset" aria-label="Restart lap" title="Restart lap">
+      <svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.2 8.2 0 1 1 .7 6"/></svg>
+    </button>
+    <label class="scrubber">
+      <input id="progress" aria-label="Lap position" type="range" min="0" max="5807" step="1" value="0">
+    </label>
+    <div class="distance"><span id="distance">0.000</span><span class="total"> / 5.807</span> km</div>
+    <label class="rate"><span id="rateText">1×</span><span class="chevron"></span>
+      <select id="rate" aria-label="Playback speed">
+        <option value="0.25">0.25×</option><option value="0.5">0.5×</option>
+        <option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option>
+      </select>
+    </label>
+  </footer>
+  <script type="module" src="app.mjs"></script>
+</body>
+</html>

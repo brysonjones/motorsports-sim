@@ -1,0 +1,29 @@
+@font-face {
+  font-family: Archivo;
+  src: url("./fonts/archivo.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: italic;
+  font-stretch: 62.5% 125%;
+  font-display: swap;
+}
+@font-face {
+  font-family: Plex;
+  src: url("./fonts/plex-mono.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+[data-palette="grand-prix"] {
+  --paper: #f7f3e8;
+  --ink: #17232d;
+  --accent: #f0442b;
+}
+[data-palette="club-green"] {
+  --paper: #0e392f;
+  --ink: #fff5da;
+  --accent: #e0f247;
+}
+:root, [data-palette="pacific"] {
+  --paper: #d6eaf4;
+  --ink: #153981;
+  --accent: #ff641c;
+}

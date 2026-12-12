@@ -1,0 +1,19 @@
+# Motorsports Sim
+
+[Pacific](https://motorsports-sim.pages.dev/) · [Grand Prix](https://motorsports-sim.pages.dev/?palette=grand-prix) · [Club Green](https://motorsports-sim.pages.dev/?palette=club-green)
+
+An interactive circuit viewer for motorsports simulations. The first prototype traces Suzuka's Grand Prix layout with a single dot. Playback at 1× takes 24 seconds per lap at constant speed along the drawing. The distance readout scales with lap progress. This is a visual demo without vehicle physics or recorded telemetry.
+
+## Run locally
+
+Serve the static files with `python3 -m http.server 8000 --directory public`. Open [Pacific](http://localhost:8000/) (default), [Grand Prix](http://localhost:8000/?palette=grand-prix) or [Club Green](http://localhost:8000/?palette=club-green). Use the swatches to switch colors without resetting playback. The space bar toggles playback when the page has focus. The distance slider accepts arrow keys. Reduced motion starts the lap paused.
+
+## Design and checks
+
+- Follow the [brand guide](docs/brand.md) and [design skill](.agents/skills/motorsports-brand/SKILL.md). [Brand CSS](public/brand.css) defines the type and palettes.
+- Run `node --test` with Node 20 or later to check colors, route closure and lap timing.
+- Run `node tools/previews.mjs` to build three offline HTML files in `previews/`. Each includes its fonts, track geometry and licenses.
+
+## Cloudflare Pages
+
+Serve only `public/`. There is no build step. For direct upload, select the personal Cloudflare account by setting `CLOUDFLARE_ACCOUNT_ID` in your shell. Confirm the account with `npx wrangler whoami`. Publish to the existing Pages project with `npx wrangler pages deploy public --project-name motorsports-sim --branch main`.
