@@ -17,3 +17,7 @@ Serve the static files with `python3 -m http.server 8000 --directory public`. Op
 ## Cloudflare Pages
 
 Serve only `public/`. There is no build step. For direct upload, select the personal Cloudflare account by setting `CLOUDFLARE_ACCOUNT_ID` in your shell. Confirm the account with `npx wrangler whoami`. Publish to the existing Pages project with `npx wrangler pages deploy public --project-name motorsports-sim --branch main`.
+
+## 3D garage
+
+[Orbit the car](https://motorsports-sim.pages.dev/?view=garage) or open the [chase camera](https://motorsports-sim.pages.dev/?view=garage&camera=chase). WebGL 2 is needed for 3D only. The generated renderer is committed so Pages can serve static files directly. After changing `src/car.mjs` or `src/ribbon.mjs`, run `npm ci` and `npm run build` to regenerate `public/car.mjs`. Three.js is distributed under its [MIT license](public/THREE-LICENSE.txt).

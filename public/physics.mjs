@@ -107,7 +107,7 @@ export function simulate(track,c=defaults,level=3) {
   // Divide available kJ over eligible metres. Unused allocations are left in the pack.
   const budget=c.energy*1000/(Math.max(1,eligible.filter(Boolean).length)*ds);
   for(let i=0;i<n;i++){
-    const holds=u=>{const z=forces(u,K[i]);return z.lateral>=0 && z.drive>=z.drag};
+    const holds=u=>{const z=forces(u,K[i]);return z.lateral>=0 && z.drive>=z.drag && power(c,u,eligible[i]?budget:0).force>=z.drag};
     if(holds(max)){v[i]=max;continue}
     let lo=0,hi=max;
     for(let b=0;b<16;b++){
@@ -124,6 +124,8 @@ export function simulate(track,c=defaults,level=3) {
     const fits=x=>{
       const z=sign>0 ? forces(a,K[i],x) : forces(Math.sqrt(a*a+2*ds*x),K[j],-x);
       const available=sign>0?Math.min(z.drive,motor.force)-z.drag:z.brake+z.drag;
+      // A modest deceleration may still need propulsion to overcome drag.
+      if(sign<0 && z.drag>c.mass*x && z.drive<z.drag-c.mass*x)return false;
       return z.lateral>=-1e-6 && available>=c.mass*x;
     };
     if(fits(high))return 0;

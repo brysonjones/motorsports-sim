@@ -15,7 +15,7 @@
     <div class="wordmark"><svg viewBox="0 0 58 36" aria-hidden="true"><g transform="translate(15) skewX(-23)" fill="currentColor">
       <path d="M0 0h14v12H0zM28 0h14v12H28zM14 12h14v12H14zM0 24h14v12H0zM28 24h14v12H28z"/>
     </g></svg>Motorsports Sim</div>
-    <nav aria-label="Workspace"><button id="circuit" aria-pressed="true">Circuit</button><button id="garage" aria-pressed="false">Garage</button></nav>
+    <nav aria-label="Workspace"><button id="circuit" aria-pressed="true">Circuit</button><button id="garage" aria-pressed="false">Garage · 3D</button></nav>
     <div class="settings">
       <div class="picker">
         <button id="theme" aria-label="Choose color palette" aria-expanded="false" aria-controls="choices" title="Color palette">
@@ -71,12 +71,16 @@
     <section id="workbench" hidden>
       <div class="analysis">
         <div class="study-heading">
-          <div><small class="eyebrow">Suzuka · 5.807 km</small><h2>Lap analysis</h2></div>
+          <div><small class="eyebrow">Suzuka · 5.807 km</small><h2>Vehicle setup</h2></div>
           <button id="export" class="minor">Export lap ↓</button>
         </div>
         <div id="visual">
-          <div id="insight"></div>
+          <div id="vehicle" role="img" aria-label="Open-wheel car. Drag to orbit the car or choose a camera angle below."></div>
+          <div id="angles" aria-label="Car camera">
+            <button data-camera="orbit" aria-pressed="true">Orbit</button><button data-camera="side">Side</button><button data-camera="front">Front</button><button data-camera="top">Top</button><button data-camera="chase">Chase</button>
+          </div>
         </div>
+        <div id="insight"></div>
         <div class="graph">
           <div class="plotTitle"><span>Speed · km/h</span><span id="traceKey">Current setup</span></div>
           <svg id="trace" viewBox="0 0 1000 160" preserveAspectRatio="none" role="img" aria-label="Speed over distance. Use the lap position slider to seek.">

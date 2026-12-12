@@ -1,0 +1,73 @@
+import * as T from 'three';
+
+// Draw only the nearby branch of the map. The bridge has no surveyed height.
+// Road width, edge paint, grass and fences are illustrative.
+export function ribbon(scene,route){
+  const {n,X,Y,ds}=route;
+  const curve=new T.CatmullRomCurve3(X.map((x,i)=>new T.Vector3(-x,0,-Y[i])),true,'catmullrom');
+  const root=new T.Group();scene.add(root);
+  const camera=new T.PerspectiveCamera(39,1,.1,165);
+  const fog=new T.Fog(0xd6eaf4,24,112);
+  const mat=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
+  const segments=84, samples=n*6;
+  const lanes=[
+    [-6,0,-4.2,0,0x495463],[-4.2,0,4.2,0,0x424d5b],[4.2,0,6,0,0x495463]
+  ];
+  for(const s of [-1,1]){
+    for(const [a,h,b,j,c,d] of [
+      [5.8,.007,6,.007,0xfffaeb],[6,0,6.81,.025,0xe55037,0xf7f1df],
+      [6.81,0,7.24,.01,0x249c90],[7.24,0,16,0,0x82a978,0x81a778],
+      [9.5,0,9.5,.54,0xdee4e7,0xdce3e7],[9.5,.54,9.5,.68,0x7286a0],
+      [9.5,.68,9.5,.81,0xfcf6df],[9.5,.81,9.65,.81,0xa8b5ba],
+      [9.65,.8,10,2.55,0x9eafbb,0xb5c5cf],[10,2.55,10,2.67,0x344c69],
+      [10,2.67,10,2.94,0xff671e,0x153981]
+    ])lanes.push([s*a,h,s*b,j,c,d]);
+  }
+  const geo=new T.BufferGeometry(),count=lanes.length*segments;
+  const xyz=new Float32Array(count*12),colors=new Float32Array(count*12),index=[];
+  for(let i=0;i<count;i++){const j=i*4;index.push(j,j+1,j+2,j+1,j+2,j+3)}
+  geo.setIndex(index);
+  geo.setAttribute('position',new T.BufferAttribute(xyz,3));
+  geo.setAttribute('color',new T.BufferAttribute(colors,3));
+  const road=new T.Mesh(geo,mat);road.frustumCulled=false;root.add(road);
+  const shade=new T.Color();
+  const pts=Array.from({length:samples},(_,i)=>{
+    const pos=curve.getPoint(i/samples),dir=curve.getTangent(i/samples);
+    return {x:pos.x,z:pos.z,dx:dir.z,dz:-dir.x};
+  });
+  let previous=-1;
+  function refresh(start){
+    if(previous===start)return;
+    previous=start;
+    let ptr=0;
+    for(let j=0;j<segments;j++){
+      const k=(start+j+samples)%samples;
+      const p=pts[k],q=pts[(k+1)%samples];
+      for(const [a,h,b,t,c,d] of lanes){
+        shade.setHex(d && Math.floor(k/(h>2?8:2))%2?d:c);
+        for(const point of [p,q]){
+          xyz[ptr]=point.x+a*point.dx;xyz[ptr+1]=h-.007;xyz[ptr+2]=point.z+a*point.dz;
+          xyz[ptr+3]=point.x+b*point.dx;xyz[ptr+4]=t-.007;xyz[ptr+5]=point.z+b*point.dz;
+          shade.toArray(colors,ptr);shade.toArray(colors,ptr+3);ptr+=6;
+        }
+      }
+    }
+    geo.attributes.position.needsUpdate=geo.attributes.color.needsUpdate=true;
+  }
+  function follow(s,aspect){
+    const t=(s/(n*ds))%1;
+    refresh(Math.floor(t*samples)-9);
+    const pos=curve.getPoint(t),dir=curve.getTangent(t);
+    root.rotation.y=Math.atan2(dir.z,dir.x)-Math.PI;
+    root.position.copy(pos.applyAxisAngle(new T.Vector3(0,1,0),root.rotation.y)).negate();
+    camera.aspect=aspect;camera.updateProjectionMatrix();
+    camera.position.set(6.25,2.5,0);camera.lookAt(-1.5,.38,0);
+    return camera;
+  }
+  function active(on){
+    root.visible=on;
+    scene.fog=on?fog:null;
+    scene.background=on?fog.color:null;
+  }
+  return {active,follow};
+}

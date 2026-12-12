@@ -8,6 +8,31 @@ function save(name,data,type='application/json'){
 }
 export function garage(route,update,seek) {
   let config,level,result,system='Chassis',worker,study,preview=false,seed,base;
+  let renderer,loading,frame,telemetryKey,last=0;
+  async function showCar(){
+    if(loading)return;
+    loading=true;
+    try{
+      const {createCar}=await import('./car.mjs');
+      renderer=createCar($('vehicle'),route);
+      renderer.resize();
+      if(frame)renderer.frame(...frame);
+      for(const b of $('angles').children)b.onclick=()=>{
+        renderer.view(b.dataset.camera);
+        for(const btn of $('angles').children)btn.setAttribute('aria-pressed',btn===b);
+        if(location.protocol!=='file:'){
+          const u=new URL(location.href);
+          u.searchParams.set('camera',b.dataset.camera);
+          history.replaceState(null,'',u);
+        }
+      };
+      const initial=new URL(location.href).searchParams.get('camera');
+      [...$('angles').children].find(btn=>btn.dataset.camera===initial)?.click();
+    }catch(error){
+      $('vehicle').textContent='The 3D view needs WebGL 2. Lap calculations remain available.';
+      $('angles').hidden=true;
+    }
+  }
   const checked=new Set(tunable(3));
   const keys=()=>tunable(level).filter(k=>checked.has(k));
   const params=()=>preview?seed:config;
@@ -23,6 +48,7 @@ export function garage(route,update,seek) {
       history.replaceState(null,'',u);
     }
     window.scrollTo(0,0);
+    if(open)showCar();
     if(result)update(config,false);
   }
   $('circuit').onclick=()=>view(false);
@@ -36,7 +62,7 @@ export function garage(route,update,seek) {
   }
   function status(){
     $('status').textContent=keys().length+' search variables';
-    $('optimize').disabled=!keys().length;
+    $('optimize').disabled=!!worker||!keys().length;
   }
   function edit(key,value,rebuild=false){
     const c={...config,[key]:snap(key,value)};
@@ -79,7 +105,7 @@ export function garage(route,update,seek) {
     status();
   }
   for(const name of Object.keys(systems)){
-    const b=document.createElement('button');b.textContent=name;b.onclick=()=>{system=name;panel()};$('systems').append(b);
+    const b=document.createElement('button');b.textContent=name;b.onclick=()=>{system=name;panel();if(frame)metrics(frame[2])};$('systems').append(b);
   }
   const path=r=>Array.from(r.v,(v,i)=>(i?'L':'M')+(1000*i/route.n).toFixed(2)+' '+(160-v*3.6*.4).toFixed(2)).join('')+'L1000 '+(160-r.v[0]*3.6*.4);
   function refresh(c,l,r,rebuild=true){
@@ -91,8 +117,25 @@ export function garage(route,update,seek) {
     $('area').setAttribute('d',s+'V160H0Z');
     $('compare').setAttribute('d',preview?path(base):'');
     $('traceKey').textContent=preview?'Best / dashed baseline':'Current setup';
-    const car=vehicle(c,l);
-    $('insight').innerHTML=[['Peak speed',Math.round(r.peak*3.6)+' km/h'],['Energy used',r.energy.toFixed(2)+' MJ'],['Downforce area',car.cl.toFixed(2)+' m²']].map(([label,n])=>'<div><small class="eyebrow">'+label+'</small><b>'+n+'</b></div>').join('');
+    telemetryKey=null;
+  }
+  function metrics(read){
+    const z=key=>Math.round(read(key));
+    const g=key=>(read(key)/9.80665).toFixed(2)+' g';
+    const deg=key=>(read(key)*180/Math.PI).toFixed(2)+'°';
+    const car=vehicle(config,level);
+    const values={
+      Chassis:[['Peak speed',Math.round(result.peak*3.6)+' km/h'],['Lateral',g('ay')],['Steering',level?deg('steer'):'—']],
+      Suspension:[['Body roll',level>=2?deg('roll'):'—'],['Pitch',level>=2?deg('pitch'):'—'],['Front roll share',level>=2?(100*car.kf/(car.kf+car.kr)).toFixed(1)+'%':'—']],
+      Engine:[['Engine speed',z('rpm')+' rpm'],['Electric',z('dc')+' kW'],['Lap use',result.energy.toFixed(2)+' MJ']],
+      Aero:[['Downforce',z('down')+' N'],['Aero drag',Math.round(.6*read('v')**2*car.cd)+' N'],['Downforce area',car.cl.toFixed(2)+' m²']],
+      'Tires & brakes':[['Front L / R',z('fl')+' / '+z('fr')+' N'],['Rear L / R',z('rl')+' / '+z('rr')+' N'],['Longitudinal',g('ax')]]
+    }[system];
+    if(telemetryKey!==system){
+      $('insight').innerHTML=values.map(([label])=>'<div><small class="eyebrow">'+label+'</small><b></b></div>').join('');
+      telemetryKey=system;
+    }
+    values.forEach(([,v],i)=>$('insight').children[i].lastChild.textContent=v);
   }
   function point(e){
     const rect=$('trace').getBoundingClientRect();
@@ -146,6 +189,10 @@ export function garage(route,update,seek) {
   },null,2));
   function tick(lap,z,interp){
     if($('workbench').hidden)return;
+    frame=[config,lap*route.length,interp];
+    if(performance.now()-last>30||telemetryKey===null||$('play').title!=='Pause'){
+      renderer?.frame(...frame);metrics(interp);last=performance.now();
+    }
     $('cursor').setAttribute('transform','translate('+lap*1000+' 0)');
     $('readout').textContent=Math.round(interp('v')*3.6)+' km/h · '+(interp('ay')/9.80665).toFixed(2)+' g';
   }

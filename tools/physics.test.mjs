@@ -49,3 +49,17 @@ test('search only changes enabled features, retains seed and replays the winner'
   assert.equal(study.best.grip,defaults.grip);
   assert.ok(study.history.every(r=>!screen(r.setup).length && r.seconds>=study.seconds));
 });
+
+import {power} from '../public/physics.mjs';
+test('all default search candidates stay inside station force and power limits',()=>{
+  const study=optimize(suzuka,defaults,3,tunable(3));
+  for(const {setup:c} of study.history){
+    const lap=simulate(suzuka,c);
+    assert.ok(lap.energy<=c.energy+1e-6);
+    for(const z of lap.samples){
+      const demand=z.drag+c.mass*z.ax;
+      assert.ok(z.lateral>=-.001 && demand<=z.drive+.001 && -demand<=z.brake+.001);
+      assert.ok(demand*z.v/950<=power(c,z.v,0).ice+z.dc*.94+.001);
+    }
+  }
+});

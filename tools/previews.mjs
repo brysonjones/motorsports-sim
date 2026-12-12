@@ -6,7 +6,7 @@ const out=resolve(process.argv[2] || 'previews');
 await mkdir(out,{recursive:true});
 const read=(path,encoding='utf8')=>readFile(new URL('../public/'+path,import.meta.url),encoding);
 const inline=async(path,type)=>'data:'+type+';base64,'+await read(path,'base64');
-const licenses=await Promise.all(['data/LICENSE.txt','fonts/archivo-LICENSE.txt',
+const licenses=await Promise.all(['THREE-LICENSE.txt','data/LICENSE.txt','fonts/archivo-LICENSE.txt',
   'fonts/plex-mono-LICENSE.txt'].map(path=>read(path)));
 const html=(await read('index.html'))
   .replace('href="mark.svg"', 'href="'+await inline('mark.svg','image/svg+xml')+'"')
@@ -21,7 +21,8 @@ const physics=await inline('physics.mjs','text/javascript');
 const study=moduleURL((await read('study.mjs')).replace('./physics.mjs',physics));
 const search=moduleURL((await read('search.mjs')).replace('./study.mjs',study));
 const garage=moduleURL((await read('garage.mjs')).replace('./study.mjs',study)
-  .replace('./physics.mjs',physics).replace('./search.mjs',search));
+  .replace('./physics.mjs',physics).replace('./search.mjs',search)
+  .replace('./car.mjs',await inline('car.mjs','text/javascript')));
 const app=(await read('app.mjs'))
   .replace('./garage.mjs',garage)
   .replace('./physics.mjs',await inline('physics.mjs','text/javascript'))
