@@ -6,7 +6,7 @@ const out=resolve(process.argv[2] || 'previews');
 await mkdir(out,{recursive:true});
 const read=(path,encoding='utf8')=>readFile(new URL('../public/'+path,import.meta.url),encoding);
 const inline=async(path,type)=>'data:'+type+';base64,'+await read(path,'base64');
-const licenses=await Promise.all(['THREE-LICENSE.txt','data/LICENSE.txt','fonts/archivo-LICENSE.txt',
+const licenses=await Promise.all(['data/SOURCES.txt','data/TUM-LICENSE.txt','data/GPL-3.0.txt','THREE-LICENSE.txt','data/LICENSE.txt','fonts/archivo-LICENSE.txt',
   'fonts/plex-mono-LICENSE.txt'].map(path=>read(path)));
 const html=(await read('index.html'))
   .replace('href="mark.svg"', 'href="'+await inline('mark.svg','image/svg+xml')+'"')
@@ -17,7 +17,9 @@ const css=((await read('brand.css'))+'\n'+await read('ui.css')+await read('studi
   .replace('./fonts/plex-mono.woff2',await inline('fonts/plex-mono.woff2','font/woff2'))
   .replace('grain.png',await inline('grain.png','image/png'));
 const moduleURL=src=>'data:text/javascript;base64,'+Buffer.from(src).toString('base64');
-const physics=await inline('physics.mjs','text/javascript');
+const lines=await inline('lines.mjs','text/javascript');
+const physics=moduleURL((await read('physics.mjs')).replace('./lines.mjs',lines));
+const follow=moduleURL((await read('follow.mjs')).replace('./lines.mjs',lines));
 const study=moduleURL((await read('study.mjs')).replace('./physics.mjs',physics));
 const search=moduleURL((await read('search.mjs')).replace('./study.mjs',study));
 const garage=moduleURL((await read('garage.mjs')).replace('./study.mjs',study)
@@ -26,7 +28,9 @@ const garage=moduleURL((await read('garage.mjs')).replace('./study.mjs',study)
   .replace('./car.mjs',await inline('car.mjs','text/javascript')));
 const app=(await read('app.mjs'))
   .replace('./garage.mjs',garage)
-  .replace('./physics.mjs',await inline('physics.mjs','text/javascript'))
+  .replace('./physics.mjs',physics)
+  .replace('./lines.mjs',lines).replace('./follow.mjs',follow)
+  .replace('./data/Suzuka.csv',await inline('data/Suzuka.csv','text/csv'))
   .replace('./wheel.mjs',await inline('wheel.mjs','text/javascript'))
   .replace('./track.mjs',await inline('track.mjs','text/javascript'))
   .replace('./data/suzuka.geojson',await inline('data/suzuka.geojson','application/json'));

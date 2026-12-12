@@ -1,0 +1,8 @@
+Suzuka.csv is the unmodified Suzuka track file from the TUM Institute of Automotive Technology racetrack database.
+https://github.com/TUMFTM/racetrack-database/blob/master/tracks/Suzuka.csv
+LGPL-3.0. See TUM-LICENSE.txt and GPL-3.0.txt.
+Centerline data © OpenStreetMap contributors, https://www.openstreetmap.org/copyright
+Widths estimated by TUM from satellite imagery. The app aligns these width samples to its own map at runtime.
+suzuka.geojson is the circuit map by Tomislav Bacinger.
+https://github.com/bacinger/f1-circuits/blob/master/circuits/jp-1962.geojson
+MIT. See LICENSE.txt.

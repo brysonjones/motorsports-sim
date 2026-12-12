@@ -67,11 +67,26 @@
       </svg>
       <div id="landmark" aria-hidden="true"></div>
     </div>
+    <section id="follow" aria-label="Racing line">
+      <div class="lineTitle">
+        <h2>Racing line</h2>
+        <button id="apex" title="Pause at the next apex">Next apex ↗</button>
+      </div>
+      <div id="camera">
+        <canvas id="overhead" role="img" aria-label="Overhead car view with track edges, dashed centerline and selected path"></canvas>
+        <div id="apexLabel" hidden>Apex</div>
+      </div>
+      <div id="position"><span id="roadWidth"></span><span id="lateral"></span></div>
+      <div id="routes" aria-label="Route selection">
+        <button id="fast" aria-pressed="true">Optimized <span id="gain"></span></button>
+        <button id="reference" aria-pressed="false">Centerline</button>
+      </div>
+    </section>
     <p id="error" role="alert" hidden>Unable to load Suzuka. <a href="./">Retry</a></p>
     <section id="workbench" hidden>
       <div class="analysis">
         <div class="study-heading">
-          <div><small class="eyebrow">Suzuka · 5.807 km</small><h2>Vehicle setup</h2></div>
+          <div><small class="eyebrow">Suzuka · <span id="lineMode"></span></small><h2>Vehicle setup</h2></div>
           <button id="export" class="minor">Export lap ↓</button>
         </div>
         <div id="visual">

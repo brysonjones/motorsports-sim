@@ -236,12 +236,12 @@ export function createCar(element,route){
     [az,el,zoom]=({side:[0,.09,1],top:[0,1.56,1],orbit:[-.63,.36,1],front:[-1.57,.16,1]})[mode];
     draw();
   }
-  function frame(c,s,read){
+  function frame(c,s,read,travel){
     rebuild(c);
     distance=s;
     for(const {pivot,spin,front} of model.wheels){
       if(front)pivot.rotation.y=-read('steer');
-      spin.rotation.z=s/.357;
+      spin.rotation.z=travel/.357;
     }
     model.body.rotation.x=-read('roll');
     model.body.rotation.z=-read('pitch');

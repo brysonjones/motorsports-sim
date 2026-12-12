@@ -1,3 +1,5 @@
+import {prepare} from './lines.mjs';
+import {follower} from './follow.mjs';
 import {garage} from './garage.mjs';
 import { road, defaults, simulate, atTime, clock, models } from './physics.mjs';
 import { project, circuit } from './track.mjs';
@@ -100,7 +102,7 @@ function drawCircuit(track, points) {
   };
 }
 
-function run(geo) {
+function run(geo,widths) {
   const draw = drawCircuit($('track'),project(geo.geometry.coordinates));
   const meters = geo.properties.length;
   const slider=$('progress');
@@ -108,12 +110,27 @@ function run(geo) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let lap=0, playing=false, previous=null, frame;
   const route=road(project(geo.geometry.coordinates),meters);
+  const paths=prepare(route,widths);
+  if(url.searchParams.get('line')!=='center')route.paths=paths;
+  const closeup=follower(route,fast=>{
+    if(fast===!!route.paths)return;
+    config=studio.resetModel();
+    route.paths=fast?paths:null;
+    if(location.protocol!=='file:'){
+      const u=new URL(location.href);
+      if(fast)u.searchParams.delete('line');else u.searchParams.set('line','center');
+      history.replaceState(null,'',u);
+    }
+    solve();
+  },u=>{play(false);seek(u)});
   let config={...defaults}, level=3, result, elapsed=0;
   const studio=garage(route,(c,rebuild=true)=>{config=c;solve(rebuild)},seek);
   function solve(rebuild=true){
     result=simulate(route,config,level);
     $('modelName').textContent=models[level];
     $('lapTime').textContent=clock(result.seconds);
+    route.current=result.offset;
+    closeup.refresh(result,config);
     studio.refresh(config,level,result,rebuild);
     seek(lap);
   }
@@ -127,6 +144,7 @@ function run(geo) {
   }
   function render() {
     draw(lap);
+    closeup.draw(lap);
     const x=lap*route.n, i=Math.floor(x)%route.n;
     const z=result.samples[i], next=result.samples[(i+1)%route.n];
     const interp=key=>z[key]+(next[key]-z[key])*(x-Math.floor(x));
@@ -186,7 +204,9 @@ function run(geo) {
 try {
   const response = await fetch('./data/suzuka.geojson');
   if (!response.ok) throw Error(response.status);
-  run((await response.json()).features[0]);
+  const widths=await fetch('./data/Suzuka.csv');
+  if(!widths.ok)throw Error(widths.status);
+  run((await response.json()).features[0],await widths.text());
 } catch (error) {
   console.error(error);
   $('error').hidden=false;

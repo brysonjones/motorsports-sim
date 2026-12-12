@@ -21,3 +21,7 @@ Serve only `public/`. There is no build step. For direct upload, select the pers
 ## 3D garage
 
 [Orbit the car](https://motorsports-sim.pages.dev/?view=garage) or open the [chase camera](https://motorsports-sim.pages.dev/?view=garage&camera=chase). WebGL 2 is needed for 3D only. The generated renderer is committed so Pages can serve static files directly. After changing `src/car.mjs` or `src/ribbon.mjs`, run `npm ci` and `npm run build` to regenerate `public/car.mjs`. Three.js is distributed under its [MIT license](public/THREE-LICENSE.txt).
+
+## Racing line
+
+The [main view](https://motorsports-sim.pages.dev/) follows the selected car across the estimated track width. Use **Next apex** to pause at a clipping point, or switch to [Centerline](https://motorsports-sim.pages.dev/?line=center) to compare the same car on the reference route. The garage uses the selected route mode. The [model notes](docs/engine.md#racing-line-and-main-camera) explain the width estimates and search. Hover, focus or tap the question mark by a setup control for its definition.

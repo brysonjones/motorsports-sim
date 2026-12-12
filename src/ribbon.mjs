@@ -1,7 +1,8 @@
 import * as T from 'three';
+import {sample} from '../public/lines.mjs';
 
 // Draw only the nearby branch of the map. The bridge has no surveyed height.
-// Road width, edge paint, grass and fences are illustrative.
+// Widths are estimates. Edge paint, grass and fences are illustrative.
 export function ribbon(scene,route){
   const {n,X,Y,ds}=route;
   const curve=new T.CatmullRomCurve3(X.map((x,i)=>new T.Vector3(-x,0,-Y[i])),true,'catmullrom');
@@ -33,8 +34,13 @@ export function ribbon(scene,route){
   const shade=new T.Color();
   const pts=Array.from({length:samples},(_,i)=>{
     const pos=curve.getPoint(i/samples),dir=curve.getTangent(i/samples);
-    return {x:pos.x,z:pos.z,dx:dir.z,dz:-dir.x};
+    return {x:pos.x,z:pos.z,dx:dir.z,dz:-dir.x,
+      left:sample(route.left,i/6),right:sample(route.right,i/6)};
   });
+  function lateral(a,p){
+    const width=a<0?p.right:p.left;
+    return Math.abs(a)<=6?a*width/6:Math.sign(a)*(width+Math.abs(a)-6);
+  }
   let previous=-1;
   function refresh(start){
     if(previous===start)return;
@@ -46,18 +52,25 @@ export function ribbon(scene,route){
       for(const [a,h,b,t,c,d] of lanes){
         shade.setHex(d && Math.floor(k/(h>2?8:2))%2?d:c);
         for(const point of [p,q]){
-          xyz[ptr]=point.x+a*point.dx;xyz[ptr+1]=h-.007;xyz[ptr+2]=point.z+a*point.dz;
-          xyz[ptr+3]=point.x+b*point.dx;xyz[ptr+4]=t-.007;xyz[ptr+5]=point.z+b*point.dz;
+          const l=lateral(a,point),r=lateral(b,point);
+          xyz[ptr]=point.x+l*point.dx;xyz[ptr+1]=h-.007;xyz[ptr+2]=point.z+l*point.dz;
+          xyz[ptr+3]=point.x+r*point.dx;xyz[ptr+4]=t-.007;xyz[ptr+5]=point.z+r*point.dz;
           shade.toArray(colors,ptr);shade.toArray(colors,ptr+3);ptr+=6;
         }
       }
     }
     geo.attributes.position.needsUpdate=geo.attributes.color.needsUpdate=true;
   }
+  let current,path;
   function follow(s,aspect){
+    if(current!==route.current){
+      current=route.current;
+      path=new T.CatmullRomCurve3(X.map((x,i)=>new T.Vector3(
+        -x-route.normals[i][0]*current[i],0,-Y[i]-route.normals[i][1]*current[i])),true,'catmullrom');
+    }
     const t=(s/(n*ds))%1;
     refresh(Math.floor(t*samples)-9);
-    const pos=curve.getPoint(t),dir=curve.getTangent(t);
+    const pos=path.getPoint(t),dir=path.getTangent(t);
     root.rotation.y=Math.atan2(dir.z,dir.x)-Math.PI;
     root.position.copy(pos.applyAxisAngle(new T.Vector3(0,1,0),root.rotation.y)).negate();
     camera.aspect=aspect;camera.updateProjectionMatrix();

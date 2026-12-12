@@ -2,7 +2,7 @@
 
 ## Objective
 
-Minimize one dry, flying lap around the same 5,807 m line. Hold tire technology, ambient conditions, engine efficiency and available electrical energy fixed during setup searches. Show the fastest **evaluated** setup and the starting setup, with enough detail to reproduce both. This is an engineering sandbox. No performance prediction has been validated against a team car.
+Minimize one dry, flying lap on the same 5,807 m circuit. Hold tire technology, ambient conditions, engine efficiency and available electrical energy fixed during setup searches. Show the fastest **evaluated** setup and the starting setup, with enough detail to reproduce both. This is an engineering sandbox. No performance prediction has been validated against a team car.
 
 ## Delivery plan
 
@@ -25,7 +25,7 @@ Milliken & Milliken, *Race Car Vehicle Dynamics*, SAE, 1995, is the modeling ref
 | 3.9, 15.7, 15.12 | Use dynamic pressure times effective force areas. Aerodynamic balance changes individual axle loads. |
 | 6, 11, 17, 22 | Future transient response, test design, suspension kinematics and damping. Static wheel rates alone cannot identify a damper setup. |
 
-The spatial method follows the forward/backward concept in [TUM's lap time simulation](https://github.com/TUMFTM/laptime-simulation). This code is an independent implementation. The circuit is an illustrative map from [Bacinger](https://github.com/bacinger/f1-circuits), not a surveyed racing line. Sample a periodic polyline, smooth positions and compute signed curvature. Sweep cyclically until both propulsion and braking bounds hold. Segment time is twice the distance divided by the sum of endpoint speeds. Compare results only on the same mesh and model.
+The spatial method follows the forward/backward concept in [TUM's lap time simulation](https://github.com/TUMFTM/laptime-simulation). This code is an independent implementation. The circuit is an illustrative map from [Bacinger](https://github.com/bacinger/f1-circuits), not a surveyed racing line. Sample a periodic polyline, smooth positions and compute signed curvature. Sweep cyclically until both propulsion and braking bounds hold. Segment time is twice the distance divided by the sum of endpoint speeds. Compare results only on the same mesh, line mode and model.
 
 ## 2027 qualifying reference
 
@@ -55,8 +55,27 @@ All four modes retain parasitic drag, rolling resistance, gearing and the electr
 
 The [garage](https://motorsports-sim.pages.dev/?view=garage) uses a local Three.js bundle and WebGL 2. The axles, track width and wing angles follow setup inputs. A simplified steering estimate, wheel travel from aerodynamic load, quasi-static roll and pitch, and distance-based wheel rotation tie the geometry to the simulator. The visual tire radius is 357 mm. Bodywork and links are conceptual, with no interference checks. Altering the mesh does not recalculate aerodynamic coefficients.
 
-[Chase](https://motorsports-sim.pages.dev/?view=garage&camera=chase) samples a spline through the same filtered stations as the solver. The car stays in camera coordinates while the local track translates and rotates under it. Paint, width and barriers are illustrative. Only the local branch appears at the crossover. The 2D poster uses the original schematic outline, so slight offsets between views are expected.
+[Chase](https://motorsports-sim.pages.dev/?view=garage&camera=chase) samples a spline through the same filtered stations as the solver. The car stays in camera coordinates while the local track translates and rotates under it. Paint and barriers are illustrative. Widths use the estimates described below. Only the local branch appears at the crossover. The 2D poster uses the original schematic outline, so slight offsets between views are expected.
 
-## Reproducible example
+## Centerline benchmark
 
-On the 720-station default study, the best of 147 evaluated designs improved from 100.0824 s to 99.5809 s. Raising wing incidence from 18° to 24° and shifting front balance to 42.5% were part of a package that traded top speed for corner speed. The combined effect is measurable within this model. The individual contribution of each change would require separate runs. On 2,880 stations, the same pair gave 100.4999 s and 100.0255 s. Use relative changes within each resolution. Absolute time has not converged to millisecond accuracy.
+In the 720-station centerline study, the best of 147 evaluated designs improved from 100.0824 s to 99.5809 s. Raising wing incidence from 18° to 24° and shifting front balance to 42.5% were part of a package that traded top speed for corner speed. The combined effect is measurable within this model. The individual contribution of each change would require separate runs. On 2,880 stations, the same pair gave 100.4999 s and 100.0255 s. Use relative changes within each resolution. Absolute time has not converged to millisecond accuracy.
+
+## Racing line and main camera
+
+The default [optimized view](https://motorsports-sim.pages.dev/) and the [centerline view](https://motorsports-sim.pages.dev/?line=center) share the same station coordinate. In the close-up the dashed line is the map reference and the solid accent line is the selected route. The live offset measures the center of the car relative to the reference, positive to the driver's right. Next apex pauses playback near an inside approach. It identifies clipping points near distinct curvature peaks where the path runs at least 1 m inside. These markers do not correspond one-to-one with numbered turns.
+
+### Source and geometry
+
+[TUM's track database](https://github.com/TUMFTM/racetrack-database) supplies estimated left and right half-widths from satellite imagery. The original [CSV](../public/data/Suzuka.csv) and [notices](../public/data/SOURCES.txt) are included. We align TUM's start by 47 rows using a cyclic coordinate comparison with the map and interpolate the width profile by fractional distance. We smooth widths with a three-point weighted average. The resulting corridor is illustrative. Most raw samples are narrower than [Suzuka's published 10–16 m range](https://www.suzukacircuit.jp/eng/course_s/). The geometry and widths come from different sources and vintages. This is unsuitable for track-limit adjudication or real driving guidance.
+
+The vehicle center must stay at least 1.55 m inside each estimated boundary at each station. That allows a 2 m car envelope plus 0.55 m per side. The constraint is a lateral approximation and does not check the swept corners of a rotating chassis. The reference station remains fixed across replays. In exported lap CSV files, s is the reference position in meters, travel is the cumulative distance on the chosen route and offset is signed lateral displacement in meters.
+
+### Path selection and verification
+
+1. Generate seven bounded alternatives by moving the reference points along local normals. Accelerated projected gradient minimizes a discrete bending cost with several signed length weights. Shorter and wider arcs compete. Two variants shift corner timing early or late.
+2. Compute signed curvature and segment lengths for each trajectory. Segment distances scale with the ratio between the offset and reference chord lengths. Preserve electrical deployment zones in reference coordinates so searching a different line cannot unlock extra boost zones.
+3. Score the seven alternatives and the centerline with the current vehicle and model. Select the fastest splits over nine intervals and blend the offset profiles at joins. Re-simulate this ninth route as a complete lap to include the effects of braking and corner exits. Keep the fastest complete lap, including the centerline as a fallback.
+4. Repeat for each setup evaluated by the garage optimizer in optimized mode. In centerline mode all setups follow the fixed reference. Neither mode proves a global optimum. The full-car and point-mass models can prefer different paths.
+
+The default full-car + aero simulation produced 100.082 s on the centerline and 93.222 s on the searched line in this version. The size of the difference depends on the coarse reference map and assumed parameters. It is not a claim about the performance of a real car.

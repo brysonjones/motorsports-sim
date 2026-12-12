@@ -1,3 +1,4 @@
+import {selectPath} from './lines.mjs';
 // SI internally. The public setup uses the units printed in the garage.
 export const models=['Point mass','Bicycle','Full car','Full car + aero'];
 export const defaults=Object.freeze({
@@ -99,13 +100,18 @@ export function power(c,v,limit) {
 
 // Fixed-line quasi-steady flying lap. No assumption that the start is an apex.
 export function simulate(track,c=defaults,level=3) {
-  const {n,ds,curvature:K}=track;
+  const solve=t=>fixedLap(t,c,level);
+  return track.paths?selectPath(track,solve):solve(track);
+}
+function fixedLap(track,c,level){
+  const {n,ds,curvature:K,steps}=track;
+  const distance=i=>steps?steps[i]:ds;
   const {forces}=vehicle(c,level);
   const max=c.gearing/3.6;
   const v=new Float64Array(n), time=new Float64Array(n+1);
-  const eligible=K.map(k=>Math.abs(k)<.004);
+  const eligible=track.zones||K.map(k=>Math.abs(k)<.004);
   // Divide available kJ over eligible metres. Unused allocations are left in the pack.
-  const budget=c.energy*1000/(Math.max(1,eligible.filter(Boolean).length)*ds);
+  const budget=c.energy*1000/(Math.max(1,eligible.reduce((sum,ok,i)=>sum+(ok?distance(i):0),0)));
   for(let i=0;i<n;i++){
     const holds=u=>{const z=forces(u,K[i]);return z.lateral>=0 && z.drive>=z.drag && power(c,u,eligible[i]?budget:0).force>=z.drag};
     if(holds(max)){v[i]=max;continue}
@@ -117,7 +123,7 @@ export function simulate(track,c=defaults,level=3) {
     v[i]=lo;
   }
   function step(i,j,sign) {
-    const a=v[i], b=v[j];
+    const a=v[i], b=v[j], ds=distance(sign>0?i:j);
     if(b<=a)return 0;
     const motor=power(c,a,eligible[i]?budget:0);
     let low=0,high=(b*b-a*a)/(2*ds);
@@ -144,17 +150,18 @@ export function simulate(track,c=defaults,level=3) {
     if(change<1e-6)break;
   }
   const samples=[];
-  let energy=0;
+  let energy=0,travel=0;
   for(let i=0;i<n;i++){
-    const a=v[i],b=v[(i+1)%n],dt=2*ds/(a+b),ax=(b-a)/dt;
+    const a=v[i],b=v[(i+1)%n],dt=2*distance(i)/(a+b),ax=(b-a)/dt;
     time[i+1]=time[i]+dt;
     const z=forces(a,K[i],ax);
     const motor=power(c,a,eligible[i]?budget:0);
     const use=Math.min(motor.dc,Math.max(0,((ax*c.mass+z.drag)*a/950-motor.ice)/.94));
-    samples.push({...z,s:i*ds,time:time[i],v:a,ax,gear:motor.gear,rpm:motor.rpm,dc:use,energy});
-    energy+=use/a*ds/1000;
+    samples.push({...z,s:i*ds,travel,offset:track.offset?.[i]??0,time:time[i],v:a,ax,gear:motor.gear,rpm:motor.rpm,dc:use,energy});
+    energy+=use/a*distance(i)/1000;
+    travel+=distance(i);
   }
-  return {samples,v,time,seconds:time[n],energy,peak:Math.max(...v),min:Math.min(...v)};
+  return {samples,v,time,travel,offset:track.offset,seconds:time[n],energy,peak:Math.max(...v),min:Math.min(...v)};
 }
 export function atTime(result,seconds) {
   const {time}=result;

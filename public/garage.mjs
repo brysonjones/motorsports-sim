@@ -140,7 +140,7 @@ export function garage(route,update,seek) {
       const check=variable?'<input type="checkbox" id="free-'+k+'" aria-label="Optimize '+label+'">':'';
       row.innerHTML='<label>'+check+label+'</label><span><input type="number" id="value-'+k+'" aria-label="'+label+' value"> '+unit+'</span>';
       const input=row.querySelector('input[type=number]'),slider=document.createElement('input');
-      slider.type='range';slider.id=k;slider.setAttribute('aria-label',label);
+      slider.type='range';slider.id=k==='track'?'track-width':k;slider.setAttribute('aria-label',label);
       for(const control of [input,slider]){
         Object.assign(control,{min,max,step,value:c[k],disabled:!available});
       }
@@ -171,6 +171,7 @@ export function garage(route,update,seek) {
   const path=r=>Array.from(r.v,(v,i)=>(i?'L':'M')+(1000*i/route.n).toFixed(2)+' '+(160-v*3.6*.4).toFixed(2)).join('')+'L1000 '+(160-r.v[0]*3.6*.4);
   function refresh(c,l,r,rebuild=true){
     config=c;level=l;result=r;
+    $('lineMode').textContent=route.paths?'Optimized line':'Centerline';
     if(rebuild)panel();else status();
     const s=path(r);
     $('line').setAttribute('d',s);
@@ -213,17 +214,17 @@ export function garage(route,update,seek) {
     const start=params();clear();update(start);
     seed={...config};base=result;
     $('study').hidden=false;$('decide').hidden=true;$('study').querySelector('details').hidden=true;
-    $('report').textContent='Running Suzuka laps…';
+    $('report').textContent=route.paths?'Optimizing lines and vehicle setups…':'Running Suzuka laps…';
     $('optimize').disabled=true;
     const w=worker=new Worker(new URL('./search.mjs',import.meta.url),{type:'module'});
     w.onerror=()=>{clear();$('study').hidden=false;$('report').textContent='Search failed. Reload and retry.';status()};
     w.onmessage=({data})=>{
       if(worker!==w)return;
-      if(!data.study){$('report').textContent=data.count+' laps · Best '+clock(data.time);return}
+      if(!data.study){$('report').textContent=data.count+' setups · Best '+clock(data.time);return}
       study=data.study;worker.terminate();worker=null;
       status();
       const diff=base.seconds-study.seconds;
-      $('report').textContent=study.history.length+' laps · '+clock(base.seconds)+' → '+clock(study.seconds)+' · '+(diff>0?diff.toFixed(3)+' s faster':'No improvement found');
+      $('report').textContent=study.history.length+' setups · '+clock(base.seconds)+' → '+clock(study.seconds)+' · '+(diff>0?diff.toFixed(3)+' s faster':'No improvement found');
       $('decide').hidden=false;
       $('changes').replaceChildren();
       for(const k of study.keys){
@@ -246,11 +247,13 @@ export function garage(route,update,seek) {
   $('apply').onclick=()=>{const winner=study.best;clear();update(winner)};
   $('download').onclick=()=>save('suzuka-study.json',JSON.stringify({
     circuit:'Suzuka',meters:route.length,stations:route.n,model:models[level],
-    solver:'QSS-1',rules:'2027-C05 partial',seed,...study
+    line:route.paths?'Optimized':'Centerline',solver:'QSS-2',rules:'2027-C05 partial',seed,...study
   },null,2));
   function tick(lap,z,interp){
     if($('workbench').hidden)return;
-    frame=[config,lap*route.length,interp];
+    const x=lap*route.n,i=Math.min(Math.floor(x),route.n-1);
+    const travel=result.samples[i].travel+(x-i)*((result.samples[i+1]?.travel??result.travel)-result.samples[i].travel);
+    frame=[config,lap*route.length,interp,travel];
     if(performance.now()-last>30||telemetryKey===null||$('play').title!=='Pause'){
       renderer?.frame(...frame);metrics(interp);last=performance.now();
     }
