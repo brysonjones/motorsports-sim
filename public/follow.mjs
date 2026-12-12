@@ -1,3 +1,4 @@
+import {finishFor} from './track-art.mjs';
 import {sample} from './lines.mjs';
 
 // Find inside clipping points on the selected path near distinct tight bends.
@@ -26,7 +27,7 @@ export function apexes(route,offset){
   }).filter(m=>offset[m.index]*m.dir>1);
 }
 const $=id=>document.getElementById(id);
-function car(ctx,c,accent){
+function car(ctx,c,accent,steer){
   function rect(fill,x,y,w,h){
     ctx.fillStyle=fill;ctx.fillRect(x,y,w,h);
   }
@@ -39,7 +40,11 @@ function car(ctx,c,accent){
       rect(tire,Math.min(0,t*side),y-.145,t,.075);
       rect(tire,Math.min(0,t*side),y+.11,t,.075);
       const w=y<0?.29:.36;
-      rect(tire,t*side-w/2,y-.355,w,.71);
+      ctx.save();ctx.translate(t*side,y);
+      if(y<0)ctx.rotate(steer);
+      rect(tire,-w/2,-.355,w,.71);
+      rect('#3b4653',-w/2+.04,-.3,.04,.6);
+      ctx.restore();
     }
   }
   ctx.shadowColor='transparent';
@@ -61,6 +66,26 @@ export function follower(t,onSelect,onApex){
   const canvas=$('overhead'),ctx=canvas.getContext('2d');
   const {n,X,Y,ds,right,left,normals}=t;
   const nx=normals.map(v=>v[0]),ny=normals.map(v=>v[1]);
+  const kerbLengths={};
+  for(const side of [-1,1]){
+    const dist=[0],width=side>0?right:left;
+    for(let i=0;i<n;i++){
+      const j=(i+1)%n,a=side*(width[i]+.45),b=side*(width[j]+.45);
+      dist.push(dist[i]+Math.hypot(X[j]+nx[j]*b-X[i]-nx[i]*a,Y[j]+ny[j]*b-Y[i]-ny[i]*a));
+    }
+    kerbLengths[side]=dist;
+  }
+  const tile=document.createElement('canvas');tile.width=tile.height=192;
+  const paint=tile.getContext('2d'),img=paint.createImageData(192,192);
+  let seed=73;
+  for(let i=0;i<img.data.length;i+=4){
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const shade=seed&0x80000000?240:5;
+    img.data.set([shade,shade,shade,(seed>>19)&15],i);
+  }
+  paint.putImageData(img,0,0);
+  const grain=ctx.createPattern(tile,'repeat');
+  grain.setTransform(new DOMMatrix().scale(.056));
   let result,c,marks=[],lap=0,accent;
   function refresh(r,config){
     result=r;c=config;
@@ -105,47 +130,107 @@ export function follower(t,onSelect,onApex){
     };
     const path=v=>pos(v,sample(offset,v));
     const from=Math.floor(u)-Math.ceil(h/scale/ds)-2,to=Math.ceil(u)+Math.ceil(h/scale/ds)+3;
+    const [ground,apron,paint,white]=finishFor(t.slug);
     ctx.setTransform(dpr,0,0,dpr,0,0);
-    ctx.fillStyle='#789987';ctx.fillRect(0,0,w,h);
+    ctx.fillStyle=ground;ctx.fillRect(0,0,w,h);
     ctx.translate(w/2,h*.64);ctx.scale(scale,scale);
     ctx.lineJoin='round';
-    // Smoothed lines through the same metric stations used by the solver.
-    function trace(fn,start=from,end=to){
-      ctx.beginPath();ctx.moveTo(...fn(start));
-      for(let i=start;i<end;i++){
-        const a=fn(i-1),b=fn(i),d=fn(i+1),e=fn(i+2);
-        ctx.bezierCurveTo(b[0]+(d[0]-a[0])/6,b[1]+(d[1]-a[1])/6,
-          d[0]-(e[0]-b[0])/6,d[1]-(e[1]-b[1])/6,...d);
-      }
-    }
-    function stroke(fn,color,size){
-      trace(fn);ctx.strokeStyle=color;ctx.lineWidth=size;ctx.stroke();
-    }
-    const edge=(side,pad)=>v=>pos(v,side*(sample(side>0?right:left,v)+pad));
     const center=v=>pos(v,0);
-
-    const boundaryA=edge(-1,0),boundaryB=edge(1,0);
-    trace(boundaryA);
-    for(let j=to;j>=from;j-=.125)ctx.lineTo(...boundaryB(j));
-    ctx.closePath();ctx.fillStyle='#394855';ctx.fill();
-    for(const side of [-1,1]){
-      stroke(edge(side,1.05),'#569b91',1.98);
-      stroke(edge(side,2.1),'#e0d9bb',.12);
-      stroke(edge(side,3.9),'#34594e',.2);
-      stroke(edge(side,.38),'#f5ebe0',.83);
-      for(let i=from;i<to;i++){
-        if(sample(t.curvature,i)*side<.0015)continue;
-        ctx.setLineDash([1.35,1.35]);
-        trace(edge(side,.38),i,i+1);
-        ctx.strokeStyle='#ef5541';ctx.lineWidth=.78;ctx.stroke();
-        ctx.setLineDash([]);
-      }
-      stroke(edge(side,-.11),'#fff9dc',.13);
+    const edge=(side,pad)=>v=>pos(v,side*(sample(side>0?right:left,v)+pad));
+    // Fixed subdivisions in track coordinates keep the paint registered during scrubbing.
+    const steps=12;
+    const line=(fn,start=from,end=to)=>{
+      const p=new Path2D();
+      for(let j=start*steps;j<=end*steps;j++)p.lineTo(...fn(j/steps));
+      return p;
+    };
+    function stroke(p,color,size,dash){
+      ctx.strokeStyle=color;ctx.lineWidth=size;
+      if(dash)ctx.setLineDash(dash);
+      ctx.stroke(p);
+      if(dash)ctx.setLineDash([]);
     }
-    ctx.setLineDash([1.6,1.6]);ctx.lineDashOffset=from*ds;
-    stroke(center,'#f6f5ea9c',.087);ctx.setLineDash([]);
+    const pavement=line(edge(-1,0));
+    const far=edge(1,0);
+    for(let j=to*steps;j>=from*steps;j--)pavement.lineTo(...far(j/steps));
+    pavement.closePath();
+    // Work from the runoff toward the road. Mask scenery behind the asphalt
+    // even when the inside of a hairpin is tighter than the shoulder.
+    for(const side of [-1,1]){
+      const band=d=>line(edge(side,d));
+      stroke(band(1.5),apron,3);
+      stroke(band(2.96),'#fff6daaa',.13);
+      const barrier=band(3.68);
+      stroke(barrier,'#0f192849',1.13);
+      stroke(barrier,'#35454d',.67);
+      stroke(barrier,'#9ea7ac',.43);
+      stroke(barrier,'#e6e1ce',.28);
+      stroke(band(3.44),'#1d2a37',.09);
+      stroke(band(.5),'#1322344a',1.08);
+      stroke(band(.45),'#ddd8c6',.91);
+      for(let i=from;i<to;i++){
+        const a=sample(t.curvature,i)*side,b=sample(t.curvature,i+1)*side;
+        const outside=(a+b)<-.005,inside=(a+b)>.004;
+        if(!inside&&!outside)continue;
+        const outer=edge(side,outside?2.84:.91),inner=edge(side,outside?1.18:.02);
+        // Paint rectangular blocks by distance along the physical kerb edge.
+        // Short inside radii can shrink an entire station to less than a metre.
+        const dist=kerbLengths[side],index=((i%n)+n)%n;
+        const span=dist[index+1]-dist[index];
+        for(let j=0;j<steps;j++){
+          const v=i+j/steps,next=v+1/steps;
+          const stripe=Math.floor((dist[index]+span*(j+.5)/steps)/1.36);
+          if(outside&&stripe%2)continue;
+          const skew=outside?.85/ds:0;
+          ctx.beginPath();ctx.moveTo(...inner(v));ctx.lineTo(...outer(v+skew));
+          ctx.lineTo(...outer(next+skew));ctx.lineTo(...inner(next));ctx.closePath();
+          ctx.fillStyle=outside?'#fff9e737':stripe%2?paint:white;
+          ctx.fill();
+          if(inside){ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=.035;ctx.stroke()}
+        }
+      }
+      stroke(band(.89),'#fff7db88',.055);
+      stroke(band(.65),'#28314326',.04);
+      stroke(band(.14),'#28314333',.04);
+    }
+    ctx.fillStyle='#47515b';ctx.fill(pavement);
+    ctx.save();ctx.clip(pavement);
+    const pathLine=line(path);
+    // A broad darkened ribbon and two wheel bands imply rubber on the selected line.
+    stroke(pathLine,'#141b2724',3.1);
+    stroke(pathLine,'#141b2728',2.46);
+    for(const side of [-1,1]){
+      const wheelLine=line(v=>pos(v,sample(offset,v)+side*.79));
+      stroke(wheelLine,'#0c142220',.65);
+      stroke(wheelLine,'#0c142222',.31);
+      stroke(line(edge(side,-.27)),'#18203644',.71);
+      stroke(line(edge(side,-.14)),'#fff9e7',.15);
+    }
+    // Fixed asphalt texture in world space, avoiding a new random field per frame.
+    ctx.save();
+    ctx.transform(ux,-uy,uy,ux,0,0);ctx.translate(-ox,-oy);
+    ctx.fillStyle=grain;
+    const extent=2*Math.max(w,h)/scale;
+    ctx.fillRect(ox-extent,oy-extent,extent*2,extent*2);
+    ctx.restore();
+    for(const station of [0,n]){
+      if(station<from||station>to)continue;
+      ctx.save();ctx.translate(...center(station));
+      const [x,y]=center(station+.1),[a,b]=center(station-.1);
+      ctx.rotate(Math.atan2(x-a,b-y));
+      for(let i=-Math.ceil(left[0]/.37);i<Math.ceil(right[0]/.37);i++){
+        for(let j=-1;j<1;j++){
+          ctx.fillStyle=(i+j)%2?'#fffbeb':'#152234';
+          ctx.fillRect(i*.37,j*.37,.38,.38);
+        }
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+    ctx.lineDashOffset=from*ds;
+    stroke(line(center),'#f6f5ea96',.082,[1.6,1.6]);
     accent=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
-    stroke(path,'#101c2b77',.34);stroke(path,accent,.19);
+    stroke(pathLine,'#101c2b9e',.36);stroke(pathLine,accent,.19);
     const mark=marks.find(m=>Math.abs(m.index-u)*ds<.55*h/scale);
     $('apexLabel').hidden=true;
     if(mark&&t.paths){
@@ -159,7 +244,9 @@ export function follower(t,onSelect,onApex){
     }
     const [ax,ay]=path(u-.5),[bx,by]=path(u+.5);
     ctx.translate(...path(u));ctx.rotate(Math.atan2(bx-ax,ay-by));
-    car(ctx,c,accent);
+    const idx=Math.floor(u)%n,next=(idx+1)%n;
+    const steer=result.samples[idx].steer+(result.samples[next].steer-result.samples[idx].steer)*(u%1);
+    car(ctx,c,accent,steer);
     ctx.fillStyle=$('driveState').dataset.state==='brake'?'#ff3026':$('driveState').dataset.state==='power'?'#40f8a1':'#fff';
     ctx.fillRect(-.52,c.wheelbase/2000+.27,1.04,.14);
   }

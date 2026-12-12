@@ -1,3 +1,4 @@
+import {races} from './race-data.mjs';
 import {fieldAt,replayMap} from './replay.mjs';
 import {models,simulate,clock} from './physics.mjs';
 import {sample} from './lines.mjs';
@@ -10,6 +11,18 @@ export function phase(car,ax,drag){
 }
 export function comparison(route,points,seek,redraw){
   const map=replayMap(route,points);
+  const historyLap=races[route.slug],toggle=$('traceToggle');
+  const sampled=f=>{
+    const a=historyLap.trace,t=f*(a.length-1),i=Math.min(a.length-2,Math.floor(t));
+    return (a[i]+(a[i+1]-a[i])*(t-i))/1000;
+  };
+  const enabled=()=>toggle.getAttribute('aria-pressed')==='true';
+  const count=document.createElement('span');
+  count.className='traceCount';
+  count.textContent=' · '+historyLap.samples+' laps';
+  toggle.append(count);
+  toggle.title='Toggle the measured speed sample · '+historyLap.samples+' laps by '+historyLap.drivers+' drivers. Select the race median above for details.';
+  toggle.onclick=()=>{toggle.setAttribute('aria-pressed',!enabled());paint()};
   let mode='track',field=[],tags=[],hover=null,pointer=null;
   const racing=()=>!$('overlay').hidden&&mode==='track';
   const duration=()=>racing()&&data?Math.max(...data.map(lap=>lap.valid?lap.seconds:0))||current.seconds:0;
@@ -84,6 +97,8 @@ export function comparison(route,points,seek,redraw){
     const step=gaps?5:30;
     let lo=0,hi=0;
     for(const lap of data)for(let i=0;i<=denom;i++){const z=val(lap,i);lo=Math.min(lo,z);hi=Math.max(hi,z)}
+    const historical=i=>sampled(i/denom)-(gaps?ref.time[i]:0);
+    if(enabled())for(let i=0;i<=denom;i++){const t=historical(i);hi=Math.max(hi,t);lo=Math.min(lo,t)}
     lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;
     const x=f=>31+f*(w-40),y=t=>h-10-(t-lo)/(hi-lo)*(h-21);
     ctx.fillStyle=ink;ctx.strokeStyle=ink;ctx.lineWidth=1;ctx.font='10px Plex, monospace';
@@ -103,6 +118,14 @@ export function comparison(route,points,seek,redraw){
       const at=val(r,idx)+(u-idx)*(val(r,idx+1)-val(r,idx));
       ctx.fillStyle=colors[j];ctx.beginPath();ctx.arc(x(position),y(at),3.2,0,Math.PI*2);ctx.fill();
     });
+    const u=position*denom,i=Math.min(denom-1,Math.floor(u));
+    const at=historical(i)+(u-i)*(historical(i+1)-historical(i));
+    toggle.children[1].textContent=historyLap.traceYear+' sample'+(enabled()?' · '+(gaps?(at>=0?'+':'')+at.toFixed(2)+' s':clock(at)):'');
+    if(enabled()){
+      ctx.setLineDash([7,4]);ctx.strokeStyle=ink;ctx.lineWidth=2.2;ctx.beginPath();
+      for(let i=0;i<=denom;i++)ctx.lineTo(x(i/denom),y(historical(i)));
+      ctx.stroke();ctx.fillStyle=ink;ctx.fillRect(x(position)-4,y(at)-4,8,8);
+    }
     ctx.setLineDash([]);ctx.fillStyle=ink;ctx.fillRect(x(position),1,1,h-1);
   }
   function tick(f,elapsed){

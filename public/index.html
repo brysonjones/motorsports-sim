@@ -45,6 +45,10 @@
       </select>
     </div>
     <div><small>Sim lap</small><b id="lapTime">—</b></div>
+    <button id="raceReference" aria-haspopup="dialog" aria-controls="paceDialog" title="Show recorded lap times and compare race pace">
+      <span><small id="referenceYear">Race median</small><b id="raceTime">—</b></span>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 15 7 9l4 3 7-9M11 3h7v7"/></svg>
+    </button>
     <div><small>Speed</small><b><i id="light"></i><span id="speed">—</span> km/h</b></div>
     <div id="driveState" class="drive" data-state="coast">Coast</div>
     <div class="force"><small>Lateral</small><b id="lat">—</b></div>
@@ -84,7 +88,7 @@
       </div>
       <div id="chartTitles" class="plotTitle"><span>Elapsed time · s</span><span id="plotDistance"></span></div>
       <div id="plotArea"><canvas id="timing" aria-label="Overlaid time traces for all five vehicle models. Use the lap slider to compare at the same location."></canvas><div id="raceInfo" hidden></div></div>
-      <div class="plotTitle" id="plotAxis"><span>Start</span><span id="plotEnd"></span></div>
+      <div class="plotTitle" id="plotAxis"><span>Start</span><button id="traceToggle" aria-pressed="true"><i></i><span></span></button><span id="plotEnd"></span></div>
       <div id="legends" aria-live="off"><div class="plotHead"><span>Model</span><span>Elapsed</span><span>Speed</span><span>State</span><span>Lap</span></div></div>
     </section>
     <section id="follow" aria-label="Racing line">
@@ -199,6 +203,18 @@
       </select>
     </label>
   </footer>
+  <dialog id="paceDialog" aria-labelledby="paceTitle">
+    <div class="study-heading"><h2 id="paceTitle"></h2><button id="closePace" aria-label="Close race pace">×</button></div>
+    <div id="paceStats"><div>Race median<b id="paceMedian"></b></div><div>Sim lap<b id="paceSim"></b></div><div>Sim − race<b id="paceDelta"></b></div></div>
+    <div class="plotTitle"><span>Field median by race lap</span><button id="paceScale" hidden>Full range</button></div>
+    <canvas id="paceChart" role="img" aria-label="Median time per race lap. Use the slider to read each value."></canvas>
+    <input type="range" id="raceLap" aria-label="Race lap" min="1" value="1">
+    <div id="lapDetail"></div>
+    <p id="paceNotes"></p>
+    <p id="sampleNotes"></p>
+    <div class="paceActions"><div><a id="paceSource" target="_blank" rel="noopener"></a> · <a id="speedSource" target="_blank" rel="noopener">Speed data ↗</a></div>
+      <button id="distanceCompare">Compare by distance →</button></div>
+  </dialog>
   <dialog id="seasonDialog" aria-labelledby="seasonTitle">
     <div class="study-heading"><h2 id="seasonTitle">2027 season</h2><button id="dismissSeason" aria-label="Close season">✕</button></div>
     <div id="seasonModel" class="eyebrow"></div>
@@ -213,7 +229,7 @@
       <button class="minor" id="equal">Equal weights</button>
       <div id="scores" role="status"></div>
     </details>
-    <div class="seasonScroll"><table><thead><tr><th>Circuit</th><th>Base</th><th>Setup</th><th>Delta</th><th>Changes</th></tr></thead><tbody id="seasonRows"></tbody></table></div>
+    <div class="seasonScroll"><table><thead><tr><th>Circuit</th><th>Race median</th><th>Sim base</th><th>Setup</th><th>Delta</th><th>Changes</th></tr></thead><tbody id="seasonRows"></tbody></table></div>
     <small>Applying replaces track setups in this tab. Deltas are relative to the shared baseline. <a href="https://github.com/brysonjones/motorsports-sim/blob/main/docs/objectives.md" target="_blank" rel="noopener">Weighting guide ↗</a></small>
   </dialog>
   <script type="module" src="app.mjs"></script>

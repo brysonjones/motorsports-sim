@@ -6,6 +6,10 @@ An interactive circuit viewer for motorsports simulations. Choose from all 24 ro
 
 [Garage → Aero](https://motorsports-sim.pages.dev/?view=garage&system=aero&model=transient&aero=map) switches between Basic and an illustrative [aero map](docs/aero.md). Scrub the lap to see how ride height, pitch and roll affect downforce, balance and drag.
 
+## Race pace
+
+Click the year and median next to **Sim lap** for the field median by lap number. [Compare by distance](https://motorsports-sim.pages.dev/?view=compare&plot=time) overlays a separate sample of race telemetry. [Reference data and limitations](docs/race-data.md) explains how the medians, sample years and timing origins differ. Curbs, runoff, surface markings and barriers are illustrative.
+
 ## Season studies
 
 Use [Garage](https://motorsports-sim.pages.dev/?view=garage) to edit the shared **Base design** or adjust the current **Track setup** within [bounded ranges](docs/engine.md#baseline-and-track-setup). [Season](https://motorsports-sim.pages.dev/?view=season) searches one setup per circuit, holding that design fixed. Review the time and edits for each venue before applying the set in this tab. Expand **Scoring & track weights** to rescore the study, or export the results. See [how objectives and weights affect design selection](docs/objectives.md).

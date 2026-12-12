@@ -1,3 +1,4 @@
+import {races} from './race-data.mjs';
 import {score} from './scoring.mjs';
 import {clock,models} from './physics.mjs';
 import {fields,adjustments} from './study.mjs';
@@ -38,10 +39,10 @@ export function seasonPanel(calendar,widths,store,options,apply,save){
   };
   function setRow(row){
     const cells=elements.get(row.slug).children;
-    cells[1].textContent=row.baseValid?clock(row.base):'Excluded';
-    cells[2].textContent=row.valid?clock(row.time):'Excluded';
-    cells[3].textContent=row.valid?(row.baseValid?gain(row.base-row.time):'—'):row.errors.join(', ');
-    const details=cells[4].firstChild;
+    cells[2].textContent=row.baseValid?clock(row.base):'Excluded';
+    cells[3].textContent=row.valid?clock(row.time):'Excluded';
+    cells[4].textContent=row.valid?(row.baseValid?gain(row.base-row.time):'—'):row.errors.join(', ');
+    const details=cells[5].firstChild;
     details.hidden=false;
     const keys=Object.keys(row.changes);
     details.firstChild.textContent=keys.length+' edits';
@@ -59,9 +60,11 @@ export function seasonPanel(calendar,widths,store,options,apply,save){
       const tr=document.createElement('tr');
       const u=new URL(location.href);
       u.searchParams.delete('at');u.searchParams.set('track',e.slug);u.searchParams.set('view','garage');
-      tr.innerHTML='<td><a></a></td><td>—</td><td>—</td><td>—</td><td><details hidden><summary></summary><p></p></details></td>';
+      tr.innerHTML='<td><a></a></td><td></td><td>—</td><td>—</td><td>—</td><td><details hidden><summary></summary><p></p></details></td>';
       tr.querySelector('a').textContent=String(e.round).padStart(2,'0')+' '+e.name;
       tr.querySelector('a').href=u.href;
+      const ref=races[e.slug];
+      tr.children[1].textContent=ref.year+' · '+clock(Math.round(ref.median)/1000);
       elements.set(e.slug,tr);$('seasonRows').append(tr);
     }
   }

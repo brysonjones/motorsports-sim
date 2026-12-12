@@ -1,3 +1,5 @@
+import {pacePanel} from './pace.mjs';
+import {posterArt} from './track-art.mjs';
 import {modelPicker} from './model-picker.mjs';
 import {bookFor} from './season.mjs';
 import {trackFor,mapPoints} from './tracks.mjs';
@@ -77,17 +79,7 @@ function drawCircuit(track, points, suzuka) {
     }
     return line.join('');
   }
-  // A few painted curb sections trace the insides of the tighter turns.
-  for (const [a,b,offset] of suzuka?[[.076,.092,11],[.099,.119,11],[.15,.171,-11],
-    [.188,.21,11],[.221,.243,-11],[.256,.279,11],[.32,.346,11],
-    [.439,.469,11],[.606,.635,-11],[.643,.663,-11],[.822,.844,-11],
-    [.88,.891,-11],[.903,.916,11]]:[]) {
-    const path=document.createElementNS(track.namespaceURI,'path');
-    path.setAttribute('d',segment(a,b,offset));
-    path.setAttribute('stroke','var(--accent)');
-    path.setAttribute('stroke-dasharray','6 4');
-    $('kerbs').append(path);
-  }
+  posterArt(track,position);
   if(suzuka)$('pit').setAttribute('d','M759 77 Q785 82 811 105 L985 146 Q1016 148 1040 144');
   const start=position(0),ahead=position(.001);
   const rotation=Math.atan2(ahead.y-start.y,ahead.x-start.x)*180/Math.PI;
@@ -132,6 +124,7 @@ function run(calendar,widths) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let lap=0, playing=false, previous=null, frame;
   const {route,paths}=trackFor(event,widths,url.searchParams.get('line')!=='center');
+  const pace=pacePanel(event);
   const overlay=comparison(route,points,seek,render);
   const closeup=follower(route,fast=>{
     if(fast===!!route.paths)return;
@@ -162,6 +155,7 @@ function run(calendar,widths) {
     $('modelType').textContent=config.mapped&&level>=3?'Model · aero map':level===4?'Model · 7 DOF ride':'Model · steady state';
     $('modelName').textContent=models[level];
     $('lapTime').textContent=result.valid?clock(result.seconds):'Excluded';
+    pace(result);
     $('lapTime').title=result.valid?'Open Garage for lap checks':result.checks.errors.join(', ')+' · See Garage';
     route.current=result.offset;
     if(!$('overlay').hidden)overlay.show(config,level,result);

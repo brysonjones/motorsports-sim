@@ -1,3 +1,4 @@
+import {mapDetails} from './track-art.mjs';
 import {atTime,road} from './physics.mjs';
 import {sample} from './lines.mjs';
 
@@ -46,7 +47,8 @@ export function replayMap(route,points){
   const {X,Y,n}=road(points,route.length,route.n);
   const xmin=Math.min(...X),ymin=Math.min(...Y);
   const dx=Math.max(...X)-xmin,dy=Math.max(...Y)-ymin;
-  let xs,ys,width,height;
+  const {turns,arrows}=mapDetails(X.map((x,i)=>[x,Y[i]]));
+  let xs,ys,width,height,scale;
   function nearest(x,y,previous){
     let dist=Infinity,station=0;
     if(!xs)return previous;
@@ -61,7 +63,7 @@ export function replayMap(route,points){
   function draw(ctx,w,h,field,colors,ink,paper,dark){
     const r=Math.max(7,Math.min(12,w/52,h/20)),pad=r*3.6;
     if(w!==width||h!==height){
-      const scale=Math.max(.001,Math.min((w-2*pad)/dx,(h-2*pad)/dy));
+      scale=Math.max(.001,Math.min((w-2*pad)/dx,(h-2*pad)/dy));
       xs=X.map(x=>w/2+(x-xmin-dx/2)*scale);
       ys=Y.map(y=>h/2+(y-ymin-dy/2)*scale);
       width=w;height=h;
@@ -75,7 +77,26 @@ export function replayMap(route,points){
       ctx.stroke();
     }
     const stroke=r*.77;
+    ctx.globalAlpha=.16;track(0,n,stroke*2,ink);ctx.globalAlpha=1;
+    if(h>205&&w>360){
+      ctx.lineWidth=stroke*.32;ctx.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+      ctx.lineCap='butt';ctx.beginPath();
+      for(let i=0;i<n;i++){
+        const a=turns[i];
+        if(Math.abs(a.bend)<.11)continue;
+        const side=Math.sign(a.bend)*stroke*.74,j=(i+1)%n,b=turns[j];
+        ctx.moveTo(xs[i]+a.nx*side,ys[i]+a.ny*side);
+        ctx.lineTo(xs[j]+b.nx*side,ys[j]+b.ny*side);
+      }
+      ctx.stroke();ctx.lineCap='round';
+    }
     track(0,n,stroke,ink);
+    for(const [x,y,angle] of arrows){
+      ctx.save();ctx.translate(w/2+(x-xmin-dx/2)*scale,h/2+(y-ymin-dy/2)*scale);
+      ctx.rotate(angle);ctx.scale(stroke,stroke);
+      ctx.beginPath();ctx.moveTo(-.3,-.24);ctx.lineTo(.17,0);ctx.lineTo(-.3,.24);
+      ctx.lineWidth=.16;ctx.strokeStyle=paper;ctx.stroke();ctx.restore();
+    }
     if(route.slug==='suzuka'){
       const a=Math.round(.793*n),b=Math.round(.822*n);
       track(a,b,stroke+5,paper);track(a,b,stroke,ink);
