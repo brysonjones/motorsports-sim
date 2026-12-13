@@ -20,7 +20,7 @@ export function bookFor(slug){
   const key='motorsports-2027-v1';
   let saved;
   try{saved=JSON.parse(sessionStorage.getItem(key))}catch{}
-  const book={base:{...defaults},tunes:saved?.tunes||{},study:saved?.study?.version===4?saved.study:null,weights:saved?.weights||{},checked:saved?.checked};
+  const book={base:{...defaults},tunes:saved?.tunes||{},study:saved?.study?.version===5?saved.study:null,weights:saved?.weights||{},checked:saved?.checked};
   // Existing tabs retain their manually unchecked variables. Newly added
   // controls start enabled just as they do in a fresh tab.
   if(book.checked)book.checked=[...new Set([...book.checked,...tunable(4).filter(k=>!(k in (saved.base||{})))])];
@@ -53,7 +53,9 @@ function propose(route,base,keys,level){
   const proposals=keys.filter(k=>fields[k][5]<=shortLevel);
   for(const k of proposals){
     const start=seed;
-    for(const x of bounds(k,base)){
+    // Keep smaller adjustments in play when either extreme is too aggressive.
+    const candidates=new Set(bounds(k,base).flatMap(end=>[end,adjusted(k,(end+base[k])/2,base)]));
+    for(const x of candidates){
       if(start[k]===x)continue;
       const setup={...start,[k]:x},check=simulate(fixed,setup,shortLevel);
       if(!check.valid)continue;
@@ -94,5 +96,5 @@ export function seasonStudy({calendar,base,level,fast,keys},progress=()=>{}){
     rows.push(row);
     progress({row,before,after,completed:rows.length});
   }
-  return {version:4,rows,before,after,base,level,fast,keys:unlocked,valid};
+  return {version:5,rows,before,after,base,level,fast,keys:unlocked,valid};
 }

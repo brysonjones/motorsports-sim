@@ -8,12 +8,12 @@ Use **Replay best** to overlay the starting traces as dashed lines. Scrub speed 
 
 | Setting | Design range | Circuit adjustment | Effect |
 | --- | --- | --- | --- |
-| Upshift target | 10,800–12,400 rpm | ±900 rpm | Selects where the gearbox moves up. Downshifts wait for road speed to fall 6% below the corresponding upshift speed. |
-| Throttle pickup | 60–400 ms | ±140 ms | Sets the duration of a linear ramp after each preview braking zone. The solver can use less power if traction or the next corner requires it. |
-| Braking limit | 85–100% | ±8 percentage points | Limits the fraction of available braking grip. A backward pass computes the latest feasible braking points given upcoming speed limits. |
-| ERS exit bias | −2 to 4 | ±3 | Positive values favor slower exits. Negative values favor faster sections. Zero targets equal kJ per eligible meter until power or demand saturates. |
-| Torque peak | 7,500–9,500 rpm | Shared | Moves the peak of the underlying torque curve, trading low-speed torque against top-end power. |
-| Top gear redline | 305–380 km/h | Shared | Scales all eight fixed ratios. |
+| Upshift target | 9,500–12,400 rpm | ±2,000 rpm | Selects where the gearbox moves up. Downshifts wait for road speed to fall 6% below the corresponding upshift speed. |
+| Throttle pickup | 30–600 ms | ±300 ms | Sets the duration of a linear ramp after each preview braking zone. The solver can use less power if traction or the next corner requires it. |
+| Braking limit | 70–100% | ±22 percentage points | Limits the fraction of available braking grip. A backward pass computes the latest feasible braking points given upcoming speed limits. |
+| ERS exit bias | −4 to 6 | ±5 | Positive values favor slower exits. Negative values favor faster sections. Zero targets equal kJ per eligible meter until power or demand saturates. |
+| Torque peak | 6,500–10,500 rpm | Shared | Moves the peak of the underlying torque curve, trading low-speed torque against top-end power. |
+| Top gear redline | 280–400 km/h | Shared | Scales all eight fixed ratios. |
 
 The search minimizes simulated lap time. It varies these settings over a lap and derives the commands at each station from the resulting speed envelope. It does not fit an independent throttle, brake and shift command at every station. The throttle and brake traces represent normalized demand. Fuel consumption is an output. There is no fuel-saving objective or fuel mass depletion. A result is the fastest feasible candidate evaluated, with no guarantee of a global optimum.
 

@@ -96,29 +96,31 @@ The [2027 calendar](https://www.formula1.com/en/racing/2027) supplies 24 rounds.
 
 | Setup | Absolute range | Travel either way from base |
 | --- | --- | --- |
-| Front / rear camber | −4 to −1° / −3 to −0.5° | 0.6° |
-| Front / rear toe per wheel | −0.25 to 0.15° / −0.05 to 0.30° | 0.08° |
-| Front / rear ride height | 55–80 / 65–95 mm | 6 / 8 mm |
-| Wheel rate, each axle | 100–280 N/mm | 25 N/mm |
-| Anti-roll stiffness, each axle | 10–100 kNm/rad | 20 kNm/rad |
-| Compression damping, each axle | 2–10 kNs/m | 1.5 kNs/m |
-| Rebound multiplier | 1–1.8 | 0.2 |
-| Bump stop gap | 15–55 mm | 6 mm |
-| Wing incidence | 4–32° | 6° |
-| Front downforce share | 37–51% | 2 percentage points |
-| Upshift target | 10,800–12,400 rpm | 900 rpm |
-| Throttle pickup | 60–400 ms | 140 ms |
-| Braking limit | 85–100% | 8 percentage points |
-| ERS exit bias | −2 to 4 | 3 |
-| Front brake share | 48–68% | 3 percentage points |
+| Front / rear camber | −4.5 to −0.5° / −3.5 to 0° | 1.4 / 1.2° |
+| Front / rear toe per wheel | −0.35 to 0.25° / −0.10 to 0.40° | 0.18° |
+| Front / rear ride height | 40–90 / 50–100 mm | 18 / 20 mm |
+| Wheel rate, each axle | 90–360 N/mm | 80 N/mm |
+| Anti-roll stiffness, each axle | 0–150 kNm/rad | 50 kNm/rad |
+| Compression damping, each axle | 1.5–12 kNs/m | 3.5 kNs/m |
+| Rebound multiplier | 1–2 | 0.45 |
+| Bump stop gap | 10–65 mm | 18 mm |
+| Wing incidence | 4–32° | 12° |
+| Front downforce share | 34–54% | 6 percentage points |
+| Upshift target | 9,500–12,400 rpm | 2,000 rpm |
+| Throttle pickup | 30–600 ms | 300 ms |
+| Braking limit | 70–100% | 22 percentage points |
+| ERS exit bias | −4 to 6 | 5 |
+| Front brake share | 45–72% | 9 percentage points |
 
-Both limits apply at once. A 31° wing baseline permits 25–32°. Applying a study replaces all track offsets. Editing the baseline retains and clips existing offsets to the new limits. Model selection determines which controls affect a lap. All models include the four driver settings. Bicycle adds brake bias, Full car adds alignment and elastic suspension, Full car + aero adds wing and balance, and Transient adds dampers and bump stops.
+Base design also exposes the shared ranges beside each slider. For example, running mass spans 776–880 kg, wheelbase 3,050–3,400 mm, and CG height 225–370 mm. The endpoints let you explore sensitivity. Combining individually allowed values can still fail the lap checks. The full-car models exclude laps with negative axle clearance. The steady models estimate compression from incremental axle loads and wheel rates, using the aero map’s running heights when enabled. Transient checks heave and pitch directly and reduces the integration step for high damping on light wheels. Neither approach checks the entire floor surface or kerb contact.
+
+Both limits apply at once. A 31° wing baseline permits 19–32°. Applying a study replaces all track offsets. Editing the baseline retains and clips existing offsets to the new limits. Model selection determines which controls affect a lap. All models include the four driver settings. Bicycle adds brake bias, Full car adds alignment and elastic suspension, Full car + aero adds wing and balance, and Transient adds dampers and bump stops.
 
 Alignment is a heuristic. The axle grip multiplier uses quadratic losses around reference camber and toe, plus a correction dependent on lateral acceleration. Squared toe contributes scrub resistance. Changing average static ride height shifts the assumed CG. With Basic aero, squared deviations from 65 mm front and 75 mm rear reduce floor downforce area. The optional [aero map](aero.md) feeds running heights back into floor efficiency and load distribution. Add `--map` to either season command below to reproduce that mode.
 
 ### Season search
 
-Read the [objective and weighting guide](objectives.md) for scoring and examples. Each circuit starts from the same shared car. The search tries the two ends of each enabled setup range in sequence on the baseline path, keeping improvements. It replays the top two proposals with line selection enabled when requested. Transient mode uses the aero model for screening and adds two packages at ±75% of the allowed damper and bump-stop travel before final evaluation. A feasible baseline remains eligible throughout. The solver can miss better interior points, independent damper settings or interactions between variables. No global optimality is implied.
+Read the [objective and weighting guide](objectives.md) for scoring and examples. Each circuit starts from the same shared car. The search tries each endpoint and the halfway setting from the baseline to each endpoint for every enabled control on the baseline path, keeping improvements. It replays the top two proposals with line selection enabled when requested. Transient mode uses the aero model for screening and adds two packages at ±75% of the allowed damper and bump-stop travel before final evaluation. A feasible baseline remains eligible throughout. The solver can miss better interior points, independent damper settings or interactions between variables. No global optimality is implied.
 
 From the repository root, run `node tools/season-study.mjs 3` for Full car + aero or `node tools/season-study.mjs 4` for Transient. Both print the default optimized-line study as JSON. The browser uses the same search in a worker.
 

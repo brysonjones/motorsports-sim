@@ -9,7 +9,7 @@ const study=JSON.parse(readFileSync(process.argv[2]));
 const calendar=JSON.parse(readFileSync('public/data/calendar.json'));
 assert.deepEqual(study.base,defaults);
 assert.equal(study.rows.length,24);
-assert.ok(study.level===3&&study.fast&&study.version===4);
+assert.ok(study.level===3&&study.fast&&study.version===5);
 const rows=[];
 for(const event of calendar){
   const row=study.rows.find(r=>r.slug===event.slug);

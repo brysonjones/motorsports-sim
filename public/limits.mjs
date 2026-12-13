@@ -13,6 +13,7 @@ export function checkLap(lap,c){
   let mapPeak=0,mapSquared=0;
   const gearAtIndex=i=>samples[i].gear,speed=i=>samples[i].v;
   const length=i=>(speed(i)+speed((i+1)%samples.length))*(lap.time[i+1]-lap.time[i])/2;
+  const steadyRide=samples[0]?.rideFront!==undefined;
   const mapped=samples[0]?.aeroFront!==undefined;
   for(let i=0;i<samples.length;i++){
     const z=samples[i],next=samples[(i+1)%samples.length];
@@ -42,6 +43,7 @@ export function checkLap(lap,c){
     if(!(dt>0&&z.v>0&&Number.isFinite(force+z.v+z.ay+z.steer)))errors.add('Invalid motion');
     if(!(z.lateral>=-.001&&force<=z.drive+.001&&-force<=z.brake+.001))errors.add('Force envelope');
     if(!(Math.min(z.fl,z.fr,z.rl,z.rr)>=-1e-6))errors.add('Wheel load');
+    if(steadyRide)clearance=Math.min(clearance,z.rideFront,z.rideRear);
     if(mapped){
       if(!(z.aeroFront>=0&&z.aeroRear>=0))errors.add('Aero clearance');
       if(!(z.downF>=0&&z.downF<=z.down&&z.aeroDrag>=0))errors.add('Aero load');
@@ -85,13 +87,14 @@ export function checkLap(lap,c){
   if(!(rate<=rateDegrees))errors.add('Steering rate');
   if(lap.peakDemand!==undefined&&!(lap.peakDemand<=100))errors.add('Tire grip');
   const rms=Math.sqrt(sumSquared/samples.length);
-  if(transient&&!(clearance>=0))errors.add('Ride height');
+  if((steadyRide||transient)&&!(clearance>=0))errors.add('Ride height');
   if(transient&&!(rms<=.01&&peakMismatch<=.10))errors.add('Tire force tracking');
   const mapRms=Math.sqrt(mapSquared/samples.length);
   if(mapped&&transient&&!(mapPeak<=5&&mapRms<=.5))errors.add('Aero convergence');
   lap.checks={lock,rate,peakBar,wheelLock,peakTaper,peakTorque,errors:[...errors]};
   if(mapped&&transient)Object.assign(lap.checks,{mapPeak,mapRms});
-  if(transient)Object.assign(lap.checks,{clearance,rms,peakMismatch});
+  if(steadyRide||transient)lap.checks.clearance=clearance;
+  if(transient)Object.assign(lap.checks,{rms,peakMismatch});
   lap.valid=!errors.size;
   return lap;
 }

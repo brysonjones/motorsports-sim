@@ -129,6 +129,11 @@ export function vehicle(c,level) {
     const steer=level?Math.atan(k*L)+yf/(22*F)-yr/(24*R):0;
     const z={fl,fr,rl,rr,frontScale,rearScale,ay,steer,roll:elastic/(kf+kr),pitch:level>=2?shift*(1/c.springF+1/c.springR)/2000/L:0,
       lateral,brake,drive,down,drag,downF,aeroDrag};
+    if(record&&level>=2&&level<=3){
+      // Incremental axle loads include longitudinal transfer and downforce.
+      z.rideFront=air?.front??c.rideF-(downF-shift)/(2*c.springF);
+      z.rideRear=air?.rear??c.rideR-(down-downF+shift)/(2*c.springR);
+    }
     if(record&&air){
       z.aeroFront=air.front;z.aeroRear=air.rear;z.flowYaw=air.yaw;
       z.aeroBalance=100*air.balance;z.floorLoad=q*air.floorArea;z.wingLoad=q*air.wingArea;

@@ -3,63 +3,63 @@ import {simulate,screen} from './physics.mjs';
 // Label, units, lower, upper, increment, first model, searchable.
 export const systems={
   Chassis:{
-    mass:['Running mass','kg',776,840,1,0],
+    mass:['Running mass','kg',776,880,1,0],
     front:['Front mass','%',44,46,.1,1,true],
-    wheelbase:['Wheelbase','mm',3150,3400,10,1,true],
-    cg:['CG height','mm',250,340,5,1],
-    track:['Front track','mm',1480,1530,10,2,true],
-    rearTrack:['Rear track','mm',1400,1460,10,2,true]
+    wheelbase:['Wheelbase','mm',3050,3400,10,1,true],
+    cg:['CG height','mm',225,370,5,1],
+    track:['Front track','mm',1440,1530,10,2,true],
+    rearTrack:['Rear track','mm',1370,1460,10,2,true]
   },
   Suspension:{
-    springF:['Front wheel rate','N/mm',100,280,5,2,true],
-    springR:['Rear wheel rate','N/mm',100,280,5,2,true],
-    barF:['Front anti-roll','kNm/rad',10,100,5,2,true],
-    barR:['Rear anti-roll','kNm/rad',10,100,5,2,true],
-    damperF:['Front damping','kNs/m',2,10,.1,4,true],
-    damperR:['Rear damping','kNs/m',2,10,.1,4,true],
-    rebound:['Rebound ratio','×',1,1.8,.05,4,true],
-    bump:['Bump stop gap','mm',15,55,1,4,true],
-    unsprung:['Unsprung mass','kg',20,38,1,4]
+    springF:['Front wheel rate','N/mm',90,360,5,2,true],
+    springR:['Rear wheel rate','N/mm',90,360,5,2,true],
+    barF:['Front anti-roll','kNm/rad',0,150,5,2,true],
+    barR:['Rear anti-roll','kNm/rad',0,150,5,2,true],
+    damperF:['Front damping','kNs/m',1.5,12,.1,4,true],
+    damperR:['Rear damping','kNs/m',1.5,12,.1,4,true],
+    rebound:['Rebound ratio','×',1,2,.05,4,true],
+    bump:['Bump stop gap','mm',10,65,1,4,true],
+    unsprung:['Unsprung mass','kg',20,42,1,4]
   },
   Alignment:{
-    camberF:['Front camber','°',-4,-1,.1,2,true],
-    camberR:['Rear camber','°',-3,-.5,.1,2,true],
-    toeF:['Front toe','°',-.25,.15,.01,2,true],
-    toeR:['Rear toe','°',-.05,.3,.01,2,true],
-    rideF:['Front ride height','mm',55,80,1,2,true],
-    rideR:['Rear ride height','mm',65,95,1,2,true]
+    camberF:['Front camber','°',-4.5,-0.5,.1,2,true],
+    camberR:['Rear camber','°',-3.5,0,.1,2,true],
+    toeF:['Front toe','°',-0.35,0.25,.01,2,true],
+    toeR:['Rear toe','°',-0.1,0.4,.01,2,true],
+    rideF:['Front ride height','mm',40,90,1,2,true],
+    rideR:['Rear ride height','mm',50,100,1,2,true]
   },
   Engine:{
-    shiftRPM:['Upshift target','rpm',10800,12400,50,0,true],
-    pickupMs:['Throttle pickup','ms',60,400,10,0,true],
-    brakeUse:['Braking limit','%',85,100,1,0,true],
-    exitBias:['ERS exit bias','',-2,4,.25,0,true],
-    torquePeak:['Torque peak','rpm',7500,9500,50,0,true],
-    shiftMs:['Shift duration','ms',10,40,1,0],
-    efficiency:['Peak efficiency','%',41,52,.5,0],
+    shiftRPM:['Upshift target','rpm',9500,12400,50,0,true],
+    pickupMs:['Throttle pickup','ms',30,600,10,0,true],
+    brakeUse:['Braking limit','%',70,100,1,0,true],
+    exitBias:['ERS exit bias','',-4,6,.25,0,true],
+    torquePeak:['Torque peak','rpm',6500,10500,50,0,true],
+    shiftMs:['Shift duration','ms',10,60,1,0],
+    efficiency:['Peak efficiency','%',38,52,.5,0],
     boost:['ERS power cap','kW',0,300,5,0],
     energy:['Usable energy','MJ',0,4.5,.1,0],
-    gearing:['Top gear redline','km/h',305,380,1,0,true]
+    gearing:['Top gear redline','km/h',280,400,1,0,true]
   },
   Aero:{
     wing:['Wing incidence','°',4,32,1,3,true],
-    balance:['Front downforce','%',37,51,.5,3,true],
-    floor:['Base downforce area','m²',2,4.5,.1,3],
-    drag:['Base drag area','m²',.65,1.1,.01,0],
+    balance:['Front downforce','%',34,54,.5,3,true],
+    floor:['Base downforce area','m²',1.6,5,.1,3],
+    drag:['Base drag area','m²',0.6,1.3,.01,0],
     mapped:['Aero map','',0,1,1,3],
-    wingEfficiency:['Wing efficiency','×',.7,1.3,.05,3],
-    floorShift:['Floor map shift','mm',-8,8,1,3],
-    yawLoss:['Floor loss at 5°','%',0,10,.5,3],
-    cooling:['Cooling drag area','m²',0,.12,.005,3]
+    wingEfficiency:['Wing efficiency','×',0.6,1.4,.05,3],
+    floorShift:['Floor map shift','mm',-15,15,1,3],
+    yawLoss:['Floor loss at 5°','%',0,15,.5,3],
+    cooling:['Cooling drag area','m²',0,0.18,.005,3]
   },
   'Tires & brakes':{
-    grip:['Reference friction','μ',1.35,2.1,.01,0],
-    sensitivity:['Load exponent','',.05,.20,.01,1],
-    bias:['Front brake bias','%',48,68,.5,1,true],
-    radial:['Vertical stiffness','N/mm',210,430,5,4],
-    cornering:['Cornering stiffness','kN/rad',30,72,1,4],
-    longitudinal:['Drive stiffness','kN',38,90,1,4],
-    relax:['Relaxation length','m',.15,1.8,.05,4]
+    grip:['Reference friction','μ',1.2,2.2,.01,0],
+    sensitivity:['Load exponent','',0.03,0.25,.01,1],
+    bias:['Front brake bias','%',45,72,.5,1,true],
+    radial:['Vertical stiffness','N/mm',180,500,5,4],
+    cornering:['Cornering stiffness','kN/rad',25,90,1,4],
+    longitudinal:['Drive stiffness','kN',30,110,1,4],
+    relax:['Relaxation length','m',0.1,2,.05,4]
   }
 };
 export const fields=Object.assign({},...Object.values(systems));
@@ -72,10 +72,10 @@ export function snap(k,x){
 }
 // Travel from a baseline. Absent fields are shared hardware or calibration.
 export const adjustments=Object.freeze({
-  shiftRPM:900,pickupMs:140,brakeUse:8,exitBias:3,
-  camberF:.6,camberR:.6,toeF:.08,toeR:.08,rideF:6,rideR:8,
-  springF:25,springR:25,barF:20,barR:20,damperF:1.5,damperR:1.5,
-  rebound:.2,bump:6,wing:6,balance:2,bias:3
+  shiftRPM:2000,pickupMs:300,brakeUse:22,exitBias:5,
+  camberF:1.4,camberR:1.2,toeF:.18,toeR:.18,rideF:18,rideR:20,
+  springF:80,springR:80,barF:50,barR:50,damperF:3.5,damperR:3.5,
+  rebound:.45,bump:18,wing:12,balance:6,bias:9
 });
 export function bounds(k,base){
   const [,,lo,hi]=fields[k];

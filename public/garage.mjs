@@ -237,9 +237,9 @@ export function garage(route,update,seek,store,calendar) {
       }
       $('fields').append(row,slider);
       if(!design&&shared)slider.hidden=true;
-      if(!design&&!shared){
+      if(design||!shared){
         const limits=document.createElement('div');limits.className='limits';
-        limits.textContent=min+' – '+max+' '+unit+' · Base '+book.base[k];$('fields').append(limits);
+        limits.textContent=min+' – '+max+' '+unit+(design?'':' · Base '+book.base[k]);$('fields').append(limits);
       }
     }
     $('hint').textContent=system==='Engine'?'The search above varies checked Engine values only. Optimize lap includes all checked subsystems.':design?'Edits change the shared baseline for all 24 circuits. Checked values can vary in a one-lap design study.':'Shared values stay fixed. Checked setup values can vary within the ranges shown.';
@@ -273,6 +273,7 @@ export function garage(route,update,seek,store,calendar) {
       'Steering rate '+checks.rate.toFixed(1)+'°/s / '+rateDegrees+'°/s'
     ];
     if(l>0)report.push('Peak brake pressure '+checks.peakBar.toFixed(1)+' / 150 bar');
+    if(l>=2&&l<=3)report.push('Minimum axle ride height '+checks.clearance.toFixed(1)+' mm');
     if(l===4)report.push('Peak tire demand '+r.peakDemand.toFixed(1)+'%',
       'Minimum axle ride height '+checks.clearance.toFixed(1)+' mm',
       'Tire force mismatch '+(100*checks.rms).toFixed(2)+'% RMS · '+(100*checks.peakMismatch).toFixed(2)+'% peak');
@@ -387,8 +388,8 @@ export function garage(route,update,seek,store,calendar) {
     const travel=result.samples[i].travel+(x-i)*((result.samples[i+1]?.travel??result.travel)-result.samples[i].travel);
     const heave=level===4?interp('heave')*1000:interp('down')/(2*(config.springF+config.springR));
     const pitch=interp('pitch'), f=config.front/100;
-    const front=level===3&&config.mapped?interp('aeroFront'):(level>=2?config.rideF:65)-heave+pitch*config.wheelbase*(1-f);
-    const rear=level===3&&config.mapped?interp('aeroRear'):(level>=2?config.rideR:75)-heave-pitch*config.wheelbase*f;
+    const front=level>=2&&level<=3?interp('rideFront'):(level>=2?config.rideF:65)-heave+pitch*config.wheelbase*(1-f);
+    const rear=level>=2&&level<=3?interp('rideRear'):(level>=2?config.rideR:75)-heave-pitch*config.wheelbase*f;
     const query=k=>k==='pose'?{front,rear,average,gain,heave,braking:$('driveState').dataset.state==='brake',
       toeF:level>=2?config.toeF:0,toeR:level>=2?config.toeR:0,camberF:level>=2?config.camberF:0,camberR:level>=2?config.camberR:0}:interp(k);
     frame=[config,lap*route.length,query,travel];

@@ -69,6 +69,9 @@ const capacity=(z,c)=>c.grip*z*Math.pow(Math.max(200,z)/2000,-c.sensitivity);
 // previous lap establish the initial state for this flying lap.
 export function transient(lap,c,record=false,maxStep=.002){
   const {samples:a,time}=lap,n=a.length;
+  // Limit the explicit velocity increment on light wheels at high rebound.
+  const maxDamping=1200*Math.max(c.damperF,c.damperR)*c.rebound+190;
+  maxStep=Math.min(maxStep,1.25*c.unsprung/maxDamping);
   const car=suspension(c),map=c.mapped?aeroMap(c):null;
   const effects={front:new Float64Array(n),rear:new Float64Array(n),loss:new Float64Array(n)};
   if(map)effects.air=[];
