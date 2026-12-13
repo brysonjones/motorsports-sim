@@ -144,3 +144,9 @@ The [test suite](validation.md) checks this behavior by independently recovering
 Each open circuit runs the selected model first in a dedicated browser worker. The route is sent once, and Compare fills in the other models as their laps finish. The circuit screen can prepare those laps after 450 ms of inactivity on devices with more than two logical processors and data saving off. The worker runs the same solver, feasibility checks and line search as the command-line tools. If the browser blocks module workers, the page falls back to the synchronous solver.
 
 A tab retains at most ten lap results for the current route, keyed by the entire car configuration and fidelity. A new page or circuit starts a fresh cache. Dragging a setup slider updates the input immediately and waits for a 95 ms pause before requesting a new calculation. A running job can finish, but only laps matching the latest request are displayed. Playback pauses during a missing primary lap, and export and optimization wait for that lap. A loading row in Compare cannot lead a race or supply a timing curve.
+
+## Wheel headings in replay
+
+The Steer channel gives an equivalent single-track road-wheel angle. Chase, Orbit, Top and the racing-line view convert this to left and right headings about a common turn center. Positive points right, and positive toe turns each wheel inward. Alignment is included from Full car upward. The front wheels steer independently of tire spin and camber. The Chase inset gives the actual angles in degrees, even when Motion 2× enlarges the visual movement.
+
+Point mass has no simulated steering input. Its **Path steer** readout is a visualization of the path curvature using the wheelbase, `atan(L ay / v²)`. It does not add lateral steering dynamics to the point-mass solver.

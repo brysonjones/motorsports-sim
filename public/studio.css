@@ -630,3 +630,21 @@ body:has(dialog[open]) {overflow:hidden}
   .analysis:has(#engineData:not([hidden])) .graph {margin-left:100px}
   .analysis:has(#engineData:not([hidden])) .graph .plotTitle {flex-wrap:wrap;gap:3px}
 }
+
+#visual {position:relative}
+.design #workbench .analysis #visual:has(#angles [data-camera=chase][aria-pressed=true]) {
+  min-height:clamp(235px,35vh,420px);max-height:none
+}
+#wheelAngles {
+  position:absolute;left:12px;bottom:42px;width:114px;padding:4px 4px 7px;
+  color:#f3f9ff;background:#0c203be6;font:500 11px/1 Plex,monospace;
+  font-variant-numeric:tabular-nums;pointer-events:none
+}
+#wheelAngles svg {display:block;width:100%}
+#wheelAngles g path {stroke:#16386a;stroke-width:2;fill:none}
+#wheelAngles div {display:flex;text-align:center}
+#wheelAngles span {width:50%}
+@media(max-width:760px) {
+  .design #workbench .analysis #visual:has(#angles [data-camera=chase][aria-pressed=true]) {min-height:clamp(180px,54vw,265px)}
+  #wheelAngles {width:85px;font-size:9px;left:5px;bottom:35px}
+}

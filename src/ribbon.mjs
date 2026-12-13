@@ -7,7 +7,7 @@ export function ribbon(scene,route){
   const {n,X,Y,ds}=route;
   const curve=new T.CatmullRomCurve3(X.map((x,i)=>new T.Vector3(-x,0,-Y[i])),true,'catmullrom');
   const root=new T.Group();scene.add(root);
-  const camera=new T.PerspectiveCamera(39,1,.1,165);
+  const camera=new T.PerspectiveCamera(44,1,.1,165);
   const fog=new T.Fog(0xd6eaf4,24,112);
   const mat=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
   const segments=84, samples=n*6;
@@ -74,7 +74,8 @@ export function ribbon(scene,route){
     root.rotation.y=Math.atan2(dir.z,dir.x)-Math.PI;
     root.position.copy(pos.applyAxisAngle(new T.Vector3(0,1,0),root.rotation.y)).negate();
     camera.aspect=aspect;camera.updateProjectionMatrix();
-    camera.position.set(6.25,2.5,0);camera.lookAt(-1.5,.38,0);
+    // Keep the front contact patches visible above the rear tires.
+    camera.position.set(5.4,3.55,0);camera.lookAt(-.46,.24,0);
     return camera;
   }
   function active(on){

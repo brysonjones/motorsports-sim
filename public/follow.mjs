@@ -1,4 +1,4 @@
-import {steerAt,rimWidths} from './design.mjs';
+import {displaySteer,wheelHeading,rimWidths} from './design.mjs';
 import {finishFor} from './track-art.mjs';
 import {sample} from './lines.mjs';
 
@@ -28,7 +28,7 @@ export function apexes(route,offset){
   }).filter(m=>offset[m.index]*m.dir>1);
 }
 const $=id=>document.getElementById(id);
-function car(ctx,c,accent,steer){
+function car(ctx,c,accent,steer,level){
   function rect(fill,x,y,w,h){
     ctx.fillStyle=fill;ctx.fillRect(x,y,w,h);
   }
@@ -43,9 +43,11 @@ function car(ctx,c,accent,steer){
       rect(tire,Math.min(0,t*side),y+.11,t,.075);
       const w=rimWidths[y<0?0:1]/1000;
       ctx.save();ctx.translate(t*side,y);
-      if(y<0)ctx.rotate(steerAt(c,steer,side));
+      const toe=level>=2?(y<0?c.toeF:c.toeR):0;
+      ctx.rotate(wheelHeading(c,steer,side,y<0,toe));
       rect(tire,-w/2,-.355,w,.71);
-      rect('#3b4653',-w/2+.04,-.3,.04,.6);
+      rect('#62717f',-w/2+.04,-.32,.036,.64);
+      if(y<0)rect('#ffe6b9',-w/2+.02,-.35,w-.04,.052);
       ctx.restore();
     }
   }
@@ -234,8 +236,9 @@ export function follower(t,onApex){
     const [ax,ay]=path(u-.5),[bx,by]=path(u+.5);
     ctx.translate(...path(u));ctx.rotate(Math.atan2(bx-ax,ay-by));
     const idx=Math.floor(u)%n,next=(idx+1)%n;
-    const steer=result.samples[idx].steer+(result.samples[next].steer-result.samples[idx].steer)*(u%1);
-    car(ctx,c,accent,steer);
+    const a=displaySteer(c,result.level,result.samples[idx]);
+    const b=displaySteer(c,result.level,result.samples[next]);
+    car(ctx,c,accent,a+(b-a)*(u%1),result.level);
     ctx.fillStyle=$('driveState').dataset.state==='brake'?'#ff3026':$('driveState').dataset.state==='power'?'#40f8a1':'#fff';
     ctx.fillRect(-.52,c.wheelbase/2000+.27,1.04,.14);
   }

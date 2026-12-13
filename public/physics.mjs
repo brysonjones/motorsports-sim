@@ -335,7 +335,7 @@ function fixedLap(track,c,level,effects,policy){
     shifts+=Math.abs(shift);
     travel+=distance(i);
   }
-  return {samples,hydraulics:level>0,policy:plan,v,time,travel,fuel,braking,shifts,offset:track.offset,seconds:time[n],energy,peak:Math.max(...v),min:Math.min(...v)};
+  return {samples,level,hydraulics:level>0,policy:plan,v,time,travel,fuel,braking,shifts,offset:track.offset,seconds:time[n],energy,peak:Math.max(...v),min:Math.min(...v)};
 }
 export function atTime(result,seconds) {
   const {time}=result;

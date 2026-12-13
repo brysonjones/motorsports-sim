@@ -1,3 +1,4 @@
+import {displaySteer,wheelHeading} from './design.mjs';
 import {enginePanel} from './engine-panel.mjs';
 import {aeroPanel} from './aero-panel.mjs';
 import {lockDegrees,rateDegrees} from './limits.mjs';
@@ -31,7 +32,7 @@ export function garage(route,update,seek,store,calendar) {
     gain=gain===1?2:1;
     $('amplify').textContent='Motion '+gain+'×';
     $('amplify').setAttribute('aria-pressed',gain===2);
-    if(frame)renderer?.frame(...frame);
+    if(frame){renderer?.frame(...frame);showWheels(frame[2])}
   };
   async function showCar(){
     if(loading)return;
@@ -43,6 +44,8 @@ export function garage(route,update,seek,store,calendar) {
       if(frame)renderer.frame(...frame);
       for(const b of $('angles').children)b.onclick=()=>{
         renderer.view(b.dataset.camera);
+        $('wheelAngles').hidden=b.dataset.camera!=='chase';
+        if(frame)showWheels(frame[2]);
         for(const btn of $('angles').children)btn.setAttribute('aria-pressed',btn===b);
         if(location.protocol!=='file:'){
           const u=new URL(location.href);
@@ -392,6 +395,17 @@ export function garage(route,update,seek,store,calendar) {
     circuit:route.name,meters:route.length,stations:route.n,model:models[level],
     line:route.paths?'Optimized':'Centerline',solver:level===4?'Transient-4':'QSS-5',rules:'2027-C05 partial',seed,...study
   },null,2));
+  function showWheels(read){
+    if($('wheelAngles').hidden)return;
+    const pose=read('pose');
+    for(const side of [-1,1]){
+      const name=side<0?'left':'right',x=side<0?25:85;
+      const angle=wheelHeading(config,read('steer'),side,true,pose.toeF)*180/Math.PI;
+      const shown=wheelHeading(config,read('steer'),side,true,pose.toeF,pose.gain)*180/Math.PI;
+      $(name+'Tire').setAttribute('transform','rotate('+shown+' '+x+' 22)');
+      $(name+'Angle').textContent=angle.toFixed(1)+'°';
+    }
+  }
   function tick(lap,z,interp,seeked){
     if($('workbench').hidden)return;
     const x=lap*route.n,i=Math.min(Math.floor(x),route.n-1);
@@ -400,13 +414,18 @@ export function garage(route,update,seek,store,calendar) {
     const pitch=interp('pitch'), f=config.front/100;
     const front=level>=2&&level<=3?interp('rideFront'):(level>=2?config.rideF:65)-heave+pitch*config.wheelbase*(1-f);
     const rear=level>=2&&level<=3?interp('rideRear'):(level>=2?config.rideR:75)-heave-pitch*config.wheelbase*f;
-    const query=k=>k==='pose'?{front,rear,average,gain,heave,braking:$('driveState').dataset.state==='brake',
+    const start=displaySteer(config,level,z),end=displaySteer(config,level,result.samples[(i+1)%route.n]);
+    const steer=start+(end-start)*(x%1);
+    const query=k=>k==='steer'?steer:k==='pose'?{front,rear,average,gain,heave,braking:$('driveState').dataset.state==='brake',
       toeF:level>=2?config.toeF:0,toeR:level>=2?config.toeR:0,camberF:level>=2?config.camberF:0,camberR:level>=2?config.camberR:0}:interp(k);
     frame=[config,lap*route.length,query,travel];
     if(seeked||system==='Engine'||performance.now()-last>30||telemetryKey===null||$('play').title!=='Pause'){
       $('rideOut').textContent=level>=2?front.toFixed(1)+' / '+rear.toFixed(1)+' mm':'—';
-      for(const [id,key] of [['pitchOut','pitch'],['rollOut','roll'],['steerOut','steer']])
-        $(id).textContent=level>=(key==='steer'?1:2)?(interp(key)*180/Math.PI).toFixed(2)+'°':'—';
+      for(const [id,key] of [['pitchOut','pitch'],['rollOut','roll']])
+        $(id).textContent=level>=2?(interp(key)*180/Math.PI).toFixed(2)+'°':'—';
+      $('steerLabel').textContent=level===0?'Path steer':'Steer';
+      $('steerOut').textContent=(steer*180/Math.PI).toFixed(2)+'°';
+      showWheels(query);
       renderer?.frame(...frame);metrics(interp);last=performance.now();
     }
     position=lap;engine.tick(lap);

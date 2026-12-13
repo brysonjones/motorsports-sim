@@ -110,12 +110,20 @@
         </div>
         <div id="visual">
           <div id="vehicle" role="img" aria-label="Open-wheel car. Drag to orbit the car or choose a camera angle below."></div>
+          <div id="wheelAngles" hidden title="Front wheel headings from above, including modeled toe. Left is negative. Values stay at true scale.">
+            <svg viewBox="0 0 110 45" aria-hidden="true">
+              <path d="M25 22H85" stroke="currentColor" opacity=".55" stroke-width="2"/>
+              <g id="leftTire"><rect x="17" y="6" width="16" height="32" rx="4" fill="currentColor"/><path d="M25 32V11m-5 5 5-5 5 5"/></g>
+              <g id="rightTire"><rect x="77" y="6" width="16" height="32" rx="4" fill="currentColor"/><path d="M85 32V11m-5 5 5-5 5 5"/></g>
+            </svg>
+            <div><span id="leftAngle"></span><span id="rightAngle"></span></div>
+          </div>
           <div id="angles" aria-label="Car camera">
             <button data-camera="orbit" aria-pressed="true">Orbit</button><button data-camera="side">Side</button><button data-camera="front">Front</button><button data-camera="top">Top</button><button data-camera="chase">Chase</button>
           </div>
         </div>
         <div id="pose">
-          <span>Ride F / R <b id="rideOut"></b></span><span>Roll <b id="rollOut"></b></span><span>Pitch <b id="pitchOut"></b></span><span>Steer <b id="steerOut"></b></span>
+          <span>Ride F / R <b id="rideOut"></b></span><span>Roll <b id="rollOut"></b></span><span>Pitch <b id="pitchOut"></b></span><span><span id="steerLabel">Steer</span> <b id="steerOut"></b></span>
           <button id="amplify" aria-pressed="false" title="Double changes in ride height, pitch, roll and steering for inspection only">Motion 1×</button>
         </div>
         <div id="insight"></div>

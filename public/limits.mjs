@@ -1,4 +1,4 @@
-import {screen,fuelLoad,steerAt,frontNmBar,rearNmBar,rollingRadius} from './design.mjs';
+import {screen,fuelLoad,wheelHeading,displaySteer,frontNmBar,rearNmBar,rollingRadius} from './design.mjs';
 import {fallRate,rampApplies,power,gearAt,capacity,delivered,shiftTime} from './powertrain.mjs';
 // Equivalent single-track road-wheel angle, not steering wheel rotation.
 // Illustrative high-lock package and actuator envelope, shared across circuits.
@@ -22,7 +22,7 @@ export function checkLap(lap,c){
     lock=Math.max(lock,Math.abs(angle)*deg,Math.abs(z.steer)*deg);
     rate=Math.max(rate,Math.abs(geometric(next)-angle)*deg/dt,Math.abs(next.steer-z.steer)*deg/dt);
     for(const side of [-1,1]){
-      wheelLock=Math.max(wheelLock,Math.abs(steerAt(c,z.steer,side)*deg+side*c.toeF));
+      wheelLock=Math.max(wheelLock,Math.abs(wheelHeading(c,displaySteer(c,lap.level,z),side,true,lap.level<2?0:c.toeF)*deg));
     }
     const force=z.drag+c.mass*z.ax;
     peakBar=Math.max(peakBar,z.frontBar,z.rearBar);

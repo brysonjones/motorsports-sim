@@ -13,6 +13,15 @@ export function rimOrigins(c){
 export function steerAt(c,angle,side){
   return Math.atan2(Math.sin(angle),Math.cos(angle)-side*c.track/(2*c.wheelbase)*Math.sin(angle));
 }
+// Positive heading is right, side is -1 on the driver's left, +1 on the right.
+// Toe-in points the two leading edges toward the vehicle centerline.
+export function wheelHeading(c,angle,side,front,toe,gain=1){
+  return (front?gain*steerAt(c,angle,side):0)-side*toe*Math.PI/180;
+}
+// The point mass has no steering state. Use the path radius only for its pose.
+export function displaySteer(c,level,z){
+  return level===0?Math.atan(c.wheelbase*.001*z.ay/(z.v*z.v)):z.steer;
+}
 export function screen(c){
   const issues=[],dry=c.mass-fuelLoad;
   if(!(dry>=minimum))issues.push('Minimum mass');

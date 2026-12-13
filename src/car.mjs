@@ -1,4 +1,4 @@
-import {steerAt,rimWidths} from '../public/design.mjs';
+import {wheelHeading,rimWidths} from '../public/design.mjs';
 import {ribbon} from './ribbon.mjs';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -95,6 +95,11 @@ function rubber(g,m,w){
     [.355,-edge+.026],[.357,0],[.355,edge-.026],[.346,edge-.012],[.326,edge-.003],
     [.29,edge],[.221,edge],[.221,-edge]].map(([r,y])=>new T.Vector2(r,y));
   mesh(g,new T.LatheGeometry(profile,56),m.tire).rotation.x=Math.PI/2;
+  // Narrow shoulder bands make the plane of the rolling tire legible.
+  for(const s of [-1,1]){
+    const band=mesh(g,new T.TorusGeometry(.354,.0038,6,56),m.slate,0,0,s*(edge-.035));
+    band.scale.z=1.8;
+  }
   tube(g,m.dark,[0,0,-edge+.035],[0,0,edge-.035],.226);
   for(const s of [-1,1]){
     const z=s*(edge+.002);
@@ -322,7 +327,8 @@ export function createCar(element,route){
       const side=pivot.position.z>0?1:-1;
       const toe=front?pose.toeF:pose.toeR,camber=front?pose.camberF:pose.camberR;
       pivot.rotation.order='YXZ';
-      pivot.rotation.y=-(front?gain*steerAt(config,read('steer'),-side):0)-side*toe*Math.PI/180;
+      // This mesh faces -X, with +Z to the driver's left.
+      pivot.rotation.y=-wheelHeading(config,read('steer'),-side,front,toe,gain);
       pivot.rotation.x=side*camber*Math.PI/180;
       spin.rotation.z=travel/.357;
     }
