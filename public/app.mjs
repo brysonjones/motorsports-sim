@@ -119,7 +119,7 @@ function run(calendar) {
     const next=new URL(location.href);next.searchParams.delete('at');next.searchParams.set('track',$('venueMenu').value);location.href=next;
   };
   $('trackName').textContent=$('setupTrack').textContent=event.name;
-  document.title=event.name+' · Motorsports Sim';
+  document.title=event.name+' · '+document.title;
   document.querySelector('h1').textContent=event.name;
   $('map').setAttribute('aria-label',event.name+' circuit and current car position');
   $('traceTotal').textContent=km+' km';

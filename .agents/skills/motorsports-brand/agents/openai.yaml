@@ -1,4 +1,4 @@
 interface:
-  display_name: "Motorsports Sim"
-  short_description: "Design and test Motorsports Sim track views"
-  default_prompt: "Use $motorsports-brand to design a new circuit visualization for Motorsports Sim."
+  display_name: "Flying Lap"
+  short_description: "Design and test Flying Lap track views"
+  default_prompt: "Use $motorsports-brand to design a new circuit visualization for Flying Lap."

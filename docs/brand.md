@@ -1,4 +1,6 @@
-# Motorsports Sim
+# Flying Lap
+
+Use **Flying Lap** for the wordmark and **Flying Lap Simulator** for the full product name in page titles, link previews and descriptive labels. Keep the wordmark on one line.
 
 **Visual thesis.** A circuit map should feel like a limited-ink race poster with the precision of a trackside instrument.
 

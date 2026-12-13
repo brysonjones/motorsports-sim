@@ -130,7 +130,7 @@ export function seasonPanel(calendar,store,options,apply,save){
     $('seasonReport').textContent='Applied 24 setups in this tab';
     $('seasonApply').hidden=true;
   };
-  $('seasonExport').onclick=()=>save('motorsports-2027.json',JSON.stringify({
+  $('seasonExport').onclick=()=>save('flying-lap-2027.json',JSON.stringify({
     model:models[outcome.level],limits:adjustments,...outcome,
     weights:Object.fromEntries([...inputs].map(([slug,input])=>[slug,input.valueAsNumber])),
     scores:score(outcome.rows,book.weights)

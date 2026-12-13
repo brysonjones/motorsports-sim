@@ -49,7 +49,9 @@ test('Pacific is the public default and its accent matches the site icon',()=>{
 
 test('shared page starts with a neutral title and waits for circuit data',()=>{
   const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
-  assert.match(html,/<title>Motorsports Sim<\/title>/);
+  assert.match(html,/<title>Flying Lap Simulator<\/title>/);
+  assert.match(html,/<\/svg>Flying Lap<\/div>/);
+  assert.match(html,/<meta property="og:title" content="Flying Lap Simulator">/);
   assert.doesNotMatch(html,/suzuka|5\.807|landmark|class="flag"/i);
   assert.match(html,/<h1><\/h1>/);
 });

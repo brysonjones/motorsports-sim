@@ -1,9 +1,9 @@
 ---
 name: motorsports-brand
-description: Design or review Motorsports Sim circuit views, brand colorways, playback controls and track illustrations in this repository.
+description: Design or review Flying Lap circuit views, brand colorways, playback controls and track illustrations in this repository.
 ---
 
-# Motorsports Sim
+# Flying Lap
 
 Read `docs/brand.md` from the repository root and use `public/brand.css` as the color and type source. The circuit should be legible at a glance, even with playback paused. Use the same venue heading and track layout across the calendar. Reserve the checkered mark for the wordmark and favicon. Keep venue symbols, flags and landmarks out of shared branding. Rotate circuits across demos and examples.
 
