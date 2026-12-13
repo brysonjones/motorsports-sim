@@ -48,7 +48,7 @@ export function replayMap(route,points){
   const xmin=Math.min(...X),ymin=Math.min(...Y);
   const dx=Math.max(...X)-xmin,dy=Math.max(...Y)-ymin;
   const {turns,arrows}=mapDetails(X.map((x,i)=>[x,Y[i]]));
-  let xs,ys,width,height,scale;
+  let xs,ys,width,height,scale,background,backgroundKey;
   function nearest(x,y,previous){
     let dist=Infinity,station=0;
     if(!xs)return previous;
@@ -60,23 +60,14 @@ export function replayMap(route,points){
     }
     return station/n;
   }
-  function draw(ctx,w,h,field,colors,ink,paper,dark){
-    const r=Math.max(7,Math.min(12,w/52,h/20)),pad=r*3.6;
-    if(w!==width||h!==height){
-      scale=Math.max(.001,Math.min((w-2*pad)/dx,(h-2*pad)/dy));
-      xs=X.map(x=>w/2+(x-xmin-dx/2)*scale);
-      ys=Y.map(y=>h/2+(y-ymin-dy/2)*scale);
-      width=w;height=h;
-    }
-    ctx.save();
-    ctx.lineCap='round';ctx.lineJoin='round';ctx.setLineDash([]);
+  function paintTrack(ctx,w,h,r,stroke,ink,paper){
+    ctx.lineCap='round';ctx.lineJoin='round';
     function track(start,end,size,color){
       ctx.lineWidth=size;ctx.strokeStyle=color;ctx.beginPath();
       ctx.moveTo(xs[start],ys[start]);
       for(let i=start+1;i<=end;i++)ctx.lineTo(xs[i%n],ys[i%n]);
       ctx.stroke();
     }
-    const stroke=r*.77;
     ctx.globalAlpha=.16;track(0,n,stroke*2,ink);ctx.globalAlpha=1;
     if(h>205&&w>360){
       ctx.lineWidth=stroke*.32;ctx.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
@@ -108,6 +99,28 @@ export function replayMap(route,points){
       ctx.fillStyle=(a+b)%2?ink:paper;ctx.fillRect((a-.5)*size,b*size,size+.2,size+.2);
     }
     ctx.restore();
+  }
+  function draw(ctx,w,h,field,colors,ink,paper,dark){
+    const r=Math.max(7,Math.min(12,w/52,h/20)),pad=r*3.6;
+    if(w!==width||h!==height){
+      scale=Math.max(.001,Math.min((w-2*pad)/dx,(h-2*pad)/dy));
+      xs=X.map(x=>w/2+(x-xmin-dx/2)*scale);
+      ys=Y.map(y=>h/2+(y-ymin-dy/2)*scale);
+      width=w;height=h;
+    }
+    ctx.save();
+    ctx.lineCap='round';ctx.lineJoin='round';ctx.setLineDash([]);
+    // Redraw asphalt, kerbs, arrows and timing line only on resize/theme change.
+    const stroke=r*.77,key=[w,h,ctx.canvas.width,ctx.canvas.height,ink,paper].join('/');
+    if(key!==backgroundKey){
+      background??=document.createElement('canvas');
+      background.width=ctx.canvas.width;background.height=ctx.canvas.height;
+      const layer=background.getContext('2d');
+      layer.setTransform(ctx.getTransform());
+      paintTrack(layer,w,h,r,stroke,ink,paper);
+      backgroundKey=key;
+    }
+    ctx.save();ctx.resetTransform();ctx.drawImage(background,0,0);ctx.restore();
     const tags=tagPositions(field.map(car=>({...car,x:sample(xs,car.fraction*n),y:sample(ys,car.fraction*n)})),r);
     function circle(x,y,radius,color){
       ctx.beginPath();ctx.arc(x,y,radius,0,2*Math.PI);

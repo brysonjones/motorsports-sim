@@ -103,7 +103,7 @@ export function garage(route,update,seek,store,calendar) {
     window.scrollTo(0,0);
     if(open)showCar();
     if(!open&&design)showMode(false);
-    else if(result)update(config,false);
+    else if(config)update(config,false);
   }
   $('circuit').onclick=()=>view(false);
   $('garage').onclick=()=>view(true);
@@ -116,13 +116,13 @@ export function garage(route,update,seek,store,calendar) {
   }
   function status(){
     $('status').textContent=keys().length+' search variables';
-    $('optimize').disabled=!!worker||!keys().length;
-    $('optimizeInputs').disabled=!!worker||!engineKeys().length;
+    $('optimize').disabled=!result||!!worker||!keys().length;
+    $('optimizeInputs').disabled=!result||!!worker||!engineKeys().length;
     $('optimizeInputs').textContent=design?'Optimize engine & inputs':'Optimize inputs';
   }
-  function edit(key,value,rebuild=false){
+  function edit(key,value,delay=0){
     const c={...config,[key]:adjusted(key,value,design?null:book.base)};
-    clear();store.store(c,design);update(c,rebuild);
+    clear();store.store(c,design);update(c,false,delay);
   }
   let openHelp;
   function dismissHelp(){
@@ -217,7 +217,7 @@ export function garage(route,update,seek,store,calendar) {
       }
       const paint=()=>slider.style.setProperty('--pos',100*(slider.value-min)/(max-min)+'%');
       paint();
-      slider.oninput=()=>{input.value=slider.value;paint();edit(k,slider.valueAsNumber)};
+      slider.oninput=()=>{input.value=slider.value;paint();edit(k,slider.valueAsNumber,95)};
       input.onchange=()=>{
         const val=Number.isFinite(input.valueAsNumber)?input.valueAsNumber:params()[k];
         input.value=slider.value=adjusted(k,val,design?null:book.base);paint();edit(k,val);
@@ -254,15 +254,24 @@ export function garage(route,update,seek,store,calendar) {
         history.replaceState(null,'',u);
       }
       panel();
-      if(frame)metrics(frame[2]);
+      if(result&&frame)metrics(frame[2]);
     };$('systems').append(b);
   }
   const path=r=>Array.from(r.v,(v,i)=>(i?'L':'M')+(1000*i/route.n).toFixed(2)+' '+(160-v*3.6*.4).toFixed(2)).join('')+'L1000 '+(160-r.v[0]*3.6*.4);
+  function prepare(c,l,rebuild){
+    if(l===4 && level!==undefined && level!==4 && system==='Chassis')system='Suspension';
+    config=c;level=l;result=null;frame=null;
+    $('export').disabled=true;
+    $('lapChecks').firstElementChild.textContent='Checking lap…';
+    $('residual').textContent='';
+    if(rebuild)panel();else status();
+  }
   function refresh(c,l,r,rebuild=true){
+    $('export').disabled=false;
     if(l===4 && level!==undefined && level!==4 && system==='Chassis')system='Suspension';
     config=c;level=l;result=r;
     average=r.samples.reduce((total,z)=>total+(l===4?z.heave*1000:z.down/(2*(c.springF+c.springR))),0)/r.samples.length;
-    subsystemView();
+    if(!rebuild)subsystemView();
     const checks=r.checks;
     $('lapChecks').firstElementChild.textContent=r.valid?'Lap checks · Within modeled limits':'Excluded · '+checks.errors.join(', ');
     const report=[
@@ -338,8 +347,9 @@ export function garage(route,update,seek,store,calendar) {
   $('optimize').onclick=()=>search(keys());
   $('optimizeInputs').onclick=()=>search(engineKeys());
   function search(variables){
-    const start=params();clear();update(start);
-    seed={...config};base=result;
+    const start=params(),baseline=preview?base:result;
+    clear();update(start);
+    seed={...start};base=baseline;
     $('study').hidden=false;$('decide').hidden=true;$('study').querySelector('details').hidden=true;
     $('report').textContent=route.paths?'Optimizing lines and vehicle setups…':'Running laps…';
     $('optimize').disabled=$('optimizeInputs').disabled=true;
@@ -403,5 +413,5 @@ export function garage(route,update,seek,store,calendar) {
     $('cursor').setAttribute('transform','translate('+lap*1000+' 0)');
     $('readout').textContent=Math.round(interp('v')*3.6)+' km/h · '+(interp('ay')/9.80665).toFixed(2)+' g';
   }
-  return {refresh,tick,resetModel:()=>{const c=params();clear();return c}};
+  return {prepare,refresh,tick,resetModel:()=>{const c=params();clear();return c}};
 }

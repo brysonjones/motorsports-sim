@@ -22,7 +22,7 @@ const bundle=async path=>(await build({
   write:false,bundle:true,format:'esm',minify:true,target:'es2022'
 })).outputFiles[0].text;
 let app=await bundle('app.mjs');
-for(const worker of ['search.mjs','season-worker.mjs']){
+for(const worker of ['search.mjs','season-worker.mjs','lap-worker.mjs']){
   if(!app.includes('./'+worker))continue;
   const src='data:text/javascript;base64,'+Buffer.from(await bundle(worker)).toString('base64');
   app=app.replace('./'+worker,()=>src);

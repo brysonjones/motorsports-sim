@@ -6,7 +6,8 @@ import {trackFor,mapPoints} from './tracks.mjs';
 import {phase,comparison} from './compare.mjs';
 import {follower} from './follow.mjs';
 import {garage} from './garage.mjs';
-import { defaults, simulate, atTime, clock, models } from './physics.mjs';
+import {lapRunner} from './lap-runner.mjs';
+import { atTime, clock, models } from './physics.mjs';
 import { circuit } from './track.mjs';
 
 const $ = id => document.getElementById(id);
@@ -126,7 +127,7 @@ function run(calendar) {
   $('traceTotal').textContent=km+' km';
   document.querySelector('.total').textContent=' / '+km;
   document.querySelector('.facts').textContent=event.country+' / '+km+' km / R'+String(event.round).padStart(2,'0');
-  const slider=$('progress');
+  const slider=$('progress'),poster=document.querySelector('.poster');
   slider.max=meters;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let lap=0, playing=false, previous=null, frame;
@@ -144,20 +145,57 @@ function run(calendar) {
   if(requested>=0)level=requested;
   $('model').value=level;
   modelPicker($('model'));
-  const studio=garage(route,(c,rebuild=true)=>{config=c;solve(rebuild)},seek,store,calendar);
-  function solve(rebuild=true){
+  const requestLaps=lapRunner(route);
+  const studio=garage(route,(c,rebuild=true,delay=0)=>{config=c;solve(rebuild,delay)},seek,store,calendar);
+  let warmup;
+  function solve(rebuild=true,delay=0){
+    clearTimeout(warmup);
+    const compare=!$('overlay').hidden;
     const keepTime=overlay.duration();
-    result=simulate(route,config,level);
     $('modelType').textContent=config.mapped&&level>=3?'Model · aero map':level===4?'Model · 7 DOF ride':'Model · steady state';
     $('modelName').textContent=models[level];
-    $('lapTime').textContent=result.valid?clock(result.seconds):'Excluded';
-    pace(result);
-    $('lapTime').title=result.valid?'Open Garage for lap checks':result.checks.errors.join(', ')+' · See Garage';
-    route.current=result.offset;
-    if(!$('overlay').hidden)overlay.show(config,level,result);
-    closeup.refresh(result,config);
-    studio.refresh(config,level,result,rebuild);
-    if(keepTime)seekTime(Math.min(elapsed,overlay.duration()));else seek(lap);
+    let installed=false;
+    requestLaps(config,level,compare,laps=>{
+      if(compare)overlay.show(config,level,laps);
+      if(installed){render();return}
+      installed=true;
+      const changed=result!==laps[level];
+      result=laps[level];
+      $('lapTime').removeAttribute('aria-busy');
+      slider.disabled=false;
+      $('raceReference').disabled=false;
+      $('lapTime').textContent=result.valid?clock(result.seconds):'Excluded';
+      $('lapTime').title=result.valid?'Open Garage for lap checks':result.checks.errors.join(', ')+' · See Garage';
+      if(changed){
+        pace(result);
+        route.current=result.offset;
+        closeup.refresh(result,config);
+      }
+      studio.refresh(config,level,result,rebuild);
+      // Give the first lap and navigation priority. Warm the other models only
+      // on the circuit screen, after a quiet interval, using the same queue.
+      if(!poster.hidden&&navigator.hardwareConcurrency>2&&!navigator.connection?.saveData){
+        warmup=setTimeout(()=>{
+          if(!document.hidden&&!poster.hidden&&!document.querySelector('dialog[open]'))
+            requestLaps(config,level,true,()=>{});
+        },450);
+      }
+      if(keepTime&&overlay.duration())seekTime(Math.min(elapsed,overlay.duration()));else seek(lap);
+    },delay);
+    // Cache hits install immediately. For new inputs, keep controls responsive
+    // while preventing playback or exports from using the preceding setup.
+    if(!installed){
+      result=null;
+      previous=null;
+      slider.disabled=true;
+      $('lapTime').setAttribute('aria-busy','true');
+      $('lapTime').textContent='Solving…';
+      $('lapTime').title='Calculating lap';
+      $('raceReference').disabled=true;
+      if(compare)overlay.show(config,level,null);
+      studio.prepare(config,level,rebuild);
+      rebuild=false;
+    }
   }
   $('model').onchange=()=>{
     config=studio.resetModel();level=Number($('model').value);
@@ -170,6 +208,7 @@ function run(calendar) {
   };
   function seek(fraction) {
     lap=fraction;
+    if(!result)return;
     const x=lap*route.n,i=Math.min(Math.floor(x),route.n-1);
     elapsed=result.time[i]+(x-i)*(result.time[i+1]-result.time[i]);
     previous=null;
@@ -181,7 +220,8 @@ function run(calendar) {
     previous=null;render();
   }
   function render() {
-    draw(lap);
+    if(!result)return;
+    if(!poster.hidden)draw(lap);
 
     const x=lap*route.n, i=Math.floor(x)%route.n;
     const z=result.samples[i], next=result.samples[(i+1)%route.n];
@@ -213,6 +253,7 @@ function run(calendar) {
     $('distance').textContent=duration?clock(time):(distance/1000).toFixed(3);
   }
   function tick(now) {
+    if(!result){frame=requestAnimationFrame(tick);return}
     if (previous!==null) {
       const duration=overlay.duration();
       elapsed=(elapsed+(now-previous)*Number($('rate').value)/1000)%(duration?duration+2:result.seconds);
@@ -264,13 +305,12 @@ function run(calendar) {
   solve();
   $('compareTab').onclick=()=>{
     if(!$('overlay').hidden)return;
-    $('circuit').click();
-    document.querySelector('.poster').hidden=true;
+    if(!$('workbench').hidden)$('circuit').click();
+    poster.hidden=true;
     $('overlay').hidden=false;
     $('circuit').setAttribute('aria-pressed','false');
     $('compareTab').setAttribute('aria-pressed','true');
-    overlay.show(config,level,result);
-    previous=null;render();
+    solve(false);
     if(location.protocol!=='file:'){const u=new URL(location.href);u.searchParams.set('view','compare');history.replaceState(null,'',u)}
   };
   if(url.searchParams.get('view')==='compare')$('compareTab').click();

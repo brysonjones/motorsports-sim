@@ -1,6 +1,6 @@
 import {races} from './race-data.mjs';
 import {fieldAt,replayMap} from './replay.mjs';
-import {models,simulate,clock} from './physics.mjs';
+import {models,clock} from './physics.mjs';
 import {sample} from './lines.mjs';
 const $=id=>document.getElementById(id);
 export function phase(car,ax,drag){
@@ -187,6 +187,7 @@ export function comparison(route,points,seek,redraw){
     field=race?fieldAt(data,seconds):[];
     $('plotDistance').textContent=race?clock(seconds):(route.length*f/1000).toFixed(3)+' km';
     data.forEach((r,j)=>{
+      if(r.pending)return;
       const car=field[j],u=(car?.fraction??f)*route.n,i=Math.min(Math.floor(u),route.n-1);
       const z=r.samples[i],state=phase(config,z.ax,z.drag),cols=rows[j].children;
       cols[1].textContent=!r.valid?'—':race?(seconds===0?'Start':car.leader?'Leader':'+'+car.gap.toFixed(3)+' s'):clock(r.time[i]+(u-i)*(r.time[i+1]-r.time[i]));
@@ -194,15 +195,29 @@ export function comparison(route,points,seek,redraw){
       if(car)car.phase=state[0];
       cols[3].dataset.state=car?.finished?'finish':state[0];
       cols[3].textContent=car?.finished?'Finished':state[1];
-      cols[4].textContent=r.valid?clock(r.seconds):'Excluded';
-      cols[4].title=r.checks.errors.join(', ');
     });
     paint();
   }
-  function show(c,level,lap){
-    if(lap!==current){
-      current=lap;config=c;active=level;
-      data=models.map((m,i)=>i===level?lap:simulate(route,c,i));
+  function show(c,level,laps){
+    current=laps?.[level];config=c;active=level;
+    // Unsolved entries have no track marker, curve, gap or finish time.
+    // Reuse only the active lap's clock for the indexed replay calculations.
+    data=current?laps.map(lap=>lap||{pending:true,valid:false,time:current.time,seconds:current.seconds}):null;
+    $('overlay').setAttribute('aria-busy',!data||data.some(l=>l.pending));
+    rows.forEach((row,i)=>{
+      const lap=laps?.[i],cols=row.children;
+      cols[4].textContent=!lap?'…':lap.valid?clock(lap.seconds):'Excluded';
+      cols[4].title=lap?lap.checks.errors.join(', '):'Calculating lap';
+      if(!lap){
+        cols[1].textContent=cols[2].textContent='—';
+        cols[3].textContent='';delete cols[3].dataset.state;
+      }
+    });
+    if(!current){
+      tags=[];field=[];
+      $('plotDistance').textContent='Calculating…';
+      $('raceInfo').hidden=inspect.hidden=true;
+      ctx.clearRect(0,0,canvas.width,canvas.height);
     }
   }
   function point(e){
