@@ -22,7 +22,7 @@
   --ink: #fff5da;
   --accent: #e0f247;
 }
-:root, [data-palette="pacific"] {
+:where(:root), [data-palette="pacific"] {
   --paper: #d6eaf4;
   --ink: #153981;
   --accent: #ff641c;
