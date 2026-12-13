@@ -4,8 +4,11 @@ export function audit(t,r,c,level){
   const n=t.n,m=c.mass,errors=new Set();
   const x=t.X.map((x,i)=>x+t.normals[i][0]*r.offset[i]);
   const y=t.Y.map((y,i)=>y+t.normals[i][1]*r.offset[i]);
+  let fuel=0,allocated=0;
   let distance=0,energy=0,minRadius=Infinity,maxLatError=0,minMargin=Infinity;
   const require=(ok,key)=>{if(!ok)errors.add(key)};
+  let lastShift=-Infinity;
+  for(let i=0;i<n;i++)if(r.samples[i].shift>0)lastShift=r.time[i]-r.seconds;
   for(let i=0;i<n;i++){
     const a=(i+n-1)%n,b=(i+1)%n,z=r.samples[i],next=r.samples[b];
     const dt=r.time[i+1]-r.time[i];
@@ -20,10 +23,22 @@ export function audit(t,r,c,level){
     require(Math.abs(z.travel-distance)<1e-5,'station distance');
     require(z.v*3.6<=c.gearing+1e-6&&z.gear>=1&&z.gear<=8,'gearing');
     const force=m*z.ax+z.drag;
-    const shaft=Math.min(3150,168+.284*z.rpm)*c.efficiency/360;
-    require(force*z.v<=950*(shaft+z.dc*.94)+.1,'power balance');
-    require(z.dc>=0&&z.dc<=c.boost+1e-6,'ERS power');
-    energy+=z.dc*ds/z.v/1000;
+    const fuelKW=Math.min(3150,168+.284*z.rpm)/3.6;
+    const rpm=3.6*z.v*12500/(c.gearing*[.32,.41,.51,.61,.715,.815,.91,1][z.gear-1]);
+    require(Math.abs(rpm-z.rpm)<1e-5&&Math.max(1,next.v/z.v)*rpm<=12500.001,'rpm');
+    if(z.gear>r.samples[a].gear)lastShift=r.time[i];
+    const cut=.6*Math.max(0,Math.min(1,(lastShift+c.shiftMs/1000-r.time[i])/dt));
+    require(Math.abs(z.cut-cut)<1e-6,'shift interruption');
+    require(z.iceKW>=0&&z.iceKW<=fuelKW*c.efficiency/100*(1-cut)+1e-6&&
+      Math.abs(z.torque*z.rpm*Math.PI/30000-z.iceKW)<1e-6,'shaft output');
+    require(Math.abs(Math.max(0,force)*ds-950*(z.iceKW+z.dc*.94)*dt)<.01,'power balance');
+    require(z.throttle>=0&&z.throttle<=z.pickup+1e-6&&z.pickup<=1&&z.brakeInput>=0&&
+      z.brakeInput<=c.brakeUse/100+1e-6&&z.throttle*z.brakeInput===0,'pedals');
+    require(z.dc>=0&&z.dc<=c.boost+1e-6&&z.dc*dt<=z.ersLimit*ds+1e-6,'ERS power');
+    require(z.fuelRate*43000<=fuelKW+1e-6&&z.iceKW<=z.fuelRate*43000*c.efficiency/100+1e-6,'fuel flow');
+    fuel+=z.fuelRate*dt;
+    allocated+=z.ersLimit*ds/1000;
+    energy+=z.dc*dt/1000;
     distance+=ds;
     const normal=m*9.80665+z.down;
     if(c.mapped&&level>=3){
@@ -62,6 +77,7 @@ export function audit(t,r,c,level){
   require(minMargin>=0,'body outside corridor');
   require(maxLatError<.05,'lateral acceleration vs three-point circle');
   require(Math.abs(distance-r.travel)<1e-5,'total distance');
+  require(Math.abs(fuel-r.fuel)<1e-6&&allocated<=c.energy+1e-6,'fuel or allocation');
   require(energy<=c.energy+1e-6&&Math.abs(energy-r.energy)<1e-6,'energy budget');
   return {minRadius,maxLatError,minMargin,errors:[...errors]};
 }

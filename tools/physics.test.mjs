@@ -40,7 +40,7 @@ test('qualifying screens use axle masses relative to the minimum',()=>{
 import {optimize,tunable,fields} from '../public/study.mjs';
 test('search only changes enabled features, retains seed and replays the winner',()=>{
   assert.deepEqual(Object.keys(defaults).sort(),Object.keys(fields).sort());
-  assert.deepEqual(tunable(0),['gearing']);
+  assert.deepEqual(tunable(0),['shiftRPM','pickupMs','brakeUse','exitBias','torquePeak','gearing']);
   const seed={...defaults,wing:7};
   const study=optimize(suzuka,seed,3,['wing','balance','grip']);
   assert.equal(study.history[0].seconds,simulate(suzuka,seed,3).seconds);
@@ -56,10 +56,10 @@ test('all default search candidates stay inside station force and power limits',
   for(const {setup:c} of study.history){
     const lap=simulate(suzuka,c);
     assert.ok(lap.energy<=c.energy+1e-6);
-    for(const z of lap.samples){
+    for(const [i,z] of lap.samples.entries()){
       const demand=z.drag+c.mass*z.ax;
       assert.ok(z.lateral>=-.001 && demand<=z.drive+.001 && -demand<=z.brake+.001);
-      assert.ok(demand*z.v/950<=power(c,z.v,0).ice+z.dc*.94+.001);
+      assert.ok(demand*(z.v+lap.samples[(i+1)%lap.samples.length].v)/1900<=power(c,z.v,0,z.gear).ice*(1-z.cut)+z.dc*.94+.001);
     }
   }
 });

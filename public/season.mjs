@@ -20,7 +20,10 @@ export function bookFor(slug){
   const key='motorsports-2027-v1';
   let saved;
   try{saved=JSON.parse(sessionStorage.getItem(key))}catch{}
-  const book={base:{...defaults},tunes:saved?.tunes||{},study:saved?.study?.version===2?saved.study:null,weights:saved?.weights||{},checked:saved?.checked};
+  const book={base:{...defaults},tunes:saved?.tunes||{},study:saved?.study?.version===3?saved.study:null,weights:saved?.weights||{},checked:saved?.checked};
+  // Existing tabs retain their manually unchecked variables. Newly added
+  // controls start enabled just as they do in a fresh tab.
+  if(book.checked)book.checked=[...new Set([...book.checked,...tunable(4).filter(k=>!(k in (saved.base||{})))])];
   for(const k of Object.keys(fields)){
     const x=saved?.base?.[k];
     if(Number.isFinite(x))book.base[k]=adjusted(k,x);
@@ -78,12 +81,12 @@ function propose(route,base,keys,level){
   }
   return {baseline,winner,setup,count:2+pool.length+finalists.length};
 }
-export function seasonStudy({calendar,widths,base,level,fast,keys},progress=()=>{}){
+export function seasonStudy({calendar,base,level,fast,keys},progress=()=>{}){
   const unlocked=tunable(level).filter(k=>adjustments[k]&&keys.includes(k));
   const rows=[];
   let before=0,after=0,valid=true;
   for(const event of calendar){
-    const {route}=trackFor(event,widths,fast);
+    const {route}=trackFor(event,null,fast);
     const {baseline,winner,setup,count}=propose(route,base,unlocked,level);
     const row={slug:event.slug,name:event.name,base:baseline.seconds,time:winner.seconds,
       baseValid:baseline.valid,valid:winner.valid,errors:winner.checks.errors,changes:differences(setup,base),count};
@@ -91,5 +94,5 @@ export function seasonStudy({calendar,widths,base,level,fast,keys},progress=()=>
     rows.push(row);
     progress({row,before,after,completed:rows.length});
   }
-  return {version:2,rows,before,after,base,level,fast,keys:unlocked,valid};
+  return {version:3,rows,before,after,base,level,fast,keys:unlocked,valid};
 }

@@ -1,3 +1,4 @@
+import {enginePanel} from './engine-panel.mjs';
 import {aeroPanel} from './aero-panel.mjs';
 import {lockDegrees,rateDegrees} from './limits.mjs';
 import {seasonPanel} from './calendar-ui.mjs';
@@ -10,7 +11,7 @@ function save(name,data,type='application/json'){
   a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 }
-export function garage(route,update,seek,store,calendar,widths) {
+export function garage(route,update,seek,store,calendar) {
   const {book}=store;
   let design=false;
   const showMode=on=>{
@@ -58,8 +59,10 @@ export function garage(route,update,seek,store,calendar,widths) {
   }
   const paramsURL=new URL(location.href).searchParams;
   if(paramsURL.get('model')==='transient')system=paramsURL.get('system')==='tires'?'Tires & brakes':'Suspension';
-  if(paramsURL.get('system')==='aero')system='Aero';
-  const chart=aeroPanel();
+  const selected=paramsURL.get('system');
+  system=selected==='tires'?'Tires & brakes':Object.keys(systems).find(k=>k.toLowerCase()===selected)??system;
+  const chart=aeroPanel(),engine=enginePanel(seek);
+  let position=0;
   const setAero=mapped=>{
     if(book.base.mapped===mapped)return;
     clear();store.store({...book.base,mapped},true);
@@ -82,7 +85,8 @@ export function garage(route,update,seek,store,calendar,widths) {
   const checked=new Set(book.checked??tunable(4));
   const setupKeys=()=>tunable(level).filter(k=>adjustments[k]&&checked.has(k));
   const keys=()=>design?tunable(level).filter(k=>checked.has(k)):setupKeys();
-  seasonPanel(calendar,widths,store,()=>({level,keys:setupKeys(),fast:!!route.paths}),()=>showMode(false),save);
+  seasonPanel(calendar,store,()=>({level,keys:setupKeys(),fast:!!route.paths}),()=>showMode(false),save);
+  const engineKeys=()=>keys().filter(k=>Object.hasOwn(systems.Engine,k));
   const params=()=>preview?seed:config;
   function view(open){
     $('overlay').hidden=true;$('compareTab').setAttribute('aria-pressed','false');
@@ -113,6 +117,8 @@ export function garage(route,update,seek,store,calendar,widths) {
   function status(){
     $('status').textContent=keys().length+' search variables';
     $('optimize').disabled=!!worker||!keys().length;
+    $('optimizeInputs').disabled=!!worker||!engineKeys().length;
+    $('optimizeInputs').textContent=design?'Optimize engine & inputs':'Optimize inputs';
   }
   function edit(key,value,rebuild=false){
     const c={...config,[key]:adjusted(key,value,design?null:book.base)};
@@ -174,17 +180,19 @@ export function garage(route,update,seek,store,calendar,widths) {
   document.addEventListener('keydown',e=>{if(e.key==='Escape')dismissHelp()});
   window.addEventListener('resize',dismissHelp);
   document.addEventListener('scroll',dismissHelp,{passive:true,capture:true});
-  function aeroView(){
+  function subsystemView(){
     const active=system==='Aero'&&level>=3;
     $('aeroMode').hidden=!active;
     $('basicAero').setAttribute('aria-pressed',!config.mapped);
     $('mappedAero').setAttribute('aria-pressed',!!config.mapped);
-    $('cornerData').hidden=level!==4||(active&&!!config.mapped);
+    $('optimizeInputs').hidden=system!=='Engine';
+    engine.update(system==='Engine'?result:null,preview?base:null,position);
+    $('cornerData').hidden=system==='Engine'||level!==4||(active&&!!config.mapped);
     chart.update(config,active&&!!config.mapped);
   }
   function panel(){
     dismissHelp();
-    aeroView();
+    subsystemView();
     const [included,excluded]=coverage(system,level,config.mapped);
     $('included').textContent=included;
     $('excluded').textContent=excluded;
@@ -234,18 +242,27 @@ export function garage(route,update,seek,store,calendar,widths) {
         limits.textContent=min+' – '+max+' '+unit+' · Base '+book.base[k];$('fields').append(limits);
       }
     }
-    $('hint').textContent=design?'Edits change the shared baseline for all 24 circuits. Checked values can vary in a one-lap design study.':'Shared values stay fixed. Checked setup values can vary within the ranges shown.';
+    $('hint').textContent=system==='Engine'?'The search above varies checked Engine values only. Optimize lap includes all checked subsystems.':design?'Edits change the shared baseline for all 24 circuits. Checked values can vary in a one-lap design study.':'Shared values stay fixed. Checked setup values can vary within the ranges shown.';
     status();
   }
   for(const name of Object.keys(systems)){
-    const b=document.createElement('button');b.textContent=name;b.onclick=()=>{system=name;panel();if(frame)metrics(frame[2])};$('systems').append(b);
+    const b=document.createElement('button');b.textContent=name;b.onclick=()=>{
+      system=name;
+      if(location.protocol!=='file:'){
+        const u=new URL(location.href);
+        u.searchParams.set('system',name==='Tires & brakes'?'tires':name.toLowerCase());
+        history.replaceState(null,'',u);
+      }
+      panel();
+      if(frame)metrics(frame[2]);
+    };$('systems').append(b);
   }
   const path=r=>Array.from(r.v,(v,i)=>(i?'L':'M')+(1000*i/route.n).toFixed(2)+' '+(160-v*3.6*.4).toFixed(2)).join('')+'L1000 '+(160-r.v[0]*3.6*.4);
   function refresh(c,l,r,rebuild=true){
     if(l===4 && level!==undefined && level!==4 && system==='Chassis')system='Suspension';
     config=c;level=l;result=r;
     average=r.samples.reduce((total,z)=>total+(l===4?z.heave*1000:z.down/(2*(c.springF+c.springR))),0)/r.samples.length;
-    aeroView();
+    subsystemView();
     const checks=r.checks;
     $('lapChecks').firstElementChild.textContent=r.valid?'Lap checks · Within modeled limits':'Excluded · '+checks.errors.join(', ');
     const report=[
@@ -276,7 +293,7 @@ export function garage(route,update,seek,store,calendar,widths) {
       Chassis:[['Peak speed',Math.round(result.peak*3.6)+' km/h'],['Lateral',g('ay')],['Steering',level?deg('steer'):'—']],
       Suspension:[['Body roll',level>=2?deg('roll'):'—'],['Pitch',level>=2?deg('pitch'):'—'],['Front roll share',level>=2?(100*car.kf/(car.kf+car.kr)).toFixed(1)+'%':'—']],
       Alignment:[['Front camber',level>=2?config.camberF+'°':'—'],['Rear camber',level>=2?config.camberR+'°':'—'],['Static rake',level>=2?(config.rideR-config.rideF)+' mm':'—']],
-      Engine:[['Engine speed',z('rpm')+' rpm'],['Electric',z('dc')+' kW'],['Lap use',result.energy.toFixed(2)+' MJ']],
+      Engine:[['Engine speed',z('rpm')+' rpm'],['Engine power',z('iceKW')+' kW'],['Electric',z('dc')+' kW']],
       Aero:[['Downforce',z('down')+' N'],['Aero drag',z('aeroDrag')+' N'],level>=3&&config.mapped?
         ['Front share',read('aeroBalance').toFixed(1)+'%']:['Downforce area',car.cl.toFixed(2)+' m²']],
       'Tires & brakes':[['Front L / R',z('fl')+' / '+z('fr')+' N'],['Rear L / R',z('rl')+' / '+z('rr')+' N'],['Longitudinal',g('ax')]]
@@ -313,12 +330,15 @@ export function garage(route,update,seek,store,calendar,widths) {
     const cols=Object.keys(result.samples[0]);
     save(route.slug+'-lap.csv',[cols.join(','),...result.samples.map(z=>cols.map(k=>z[k]).join(','))].join('\n'),'text/csv');
   };
-  $('optimize').onclick=()=>{
+  $('optimize').onclick=()=>search(keys());
+  $('optimizeInputs').onclick=()=>search(engineKeys());
+  function search(variables){
     const start=params();clear();update(start);
     seed={...config};base=result;
     $('study').hidden=false;$('decide').hidden=true;$('study').querySelector('details').hidden=true;
     $('report').textContent=route.paths?'Optimizing lines and vehicle setups…':'Running laps…';
-    $('optimize').disabled=true;
+    $('optimize').disabled=$('optimizeInputs').disabled=true;
+    $('study').scrollIntoView({block:'nearest'});
     const w=worker=new Worker(new URL('./search.mjs',import.meta.url),{type:'module'});
     w.onerror=()=>{clear();$('study').hidden=false;$('report').textContent='Search failed. Reload and retry.';status()};
     w.onmessage=({data})=>{
@@ -343,9 +363,9 @@ export function garage(route,update,seek,store,calendar,widths) {
       }
       $('study').querySelector('details').hidden=!$('changes').childElementCount;
       $('preview').textContent='Replay best';
-      if(innerWidth<=760)$('study').scrollIntoView({block:'center'});
+      $('study').scrollIntoView({block:innerWidth<=760?'center':'nearest'});
     };
-    w.postMessage({route,config:seed,level,keys:keys(),base:design?null:book.base});
+    w.postMessage({route,config:seed,level,keys:variables,base:design?null:book.base});
   };
   $('preview').onclick=()=>{
     preview=!preview;
@@ -355,7 +375,7 @@ export function garage(route,update,seek,store,calendar,widths) {
   $('apply').onclick=()=>{const winner=study.best;clear();store.store(winner,design);update(winner)};
   $('download').onclick=()=>save(route.slug+'-study.json',JSON.stringify({
     circuit:route.name,meters:route.length,stations:route.n,model:models[level],
-    line:route.paths?'Optimized':'Centerline',solver:level===4?'Transient-2':'QSS-3',rules:'2027-C05 partial',seed,...study
+    line:route.paths?'Optimized':'Centerline',solver:level===4?'Transient-3':'QSS-4',rules:'2027-C05 partial',seed,...study
   },null,2));
   function tick(lap,z,interp){
     if($('workbench').hidden)return;
@@ -368,12 +388,13 @@ export function garage(route,update,seek,store,calendar,widths) {
     const query=k=>k==='pose'?{front,rear,average,gain,heave,braking:$('driveState').dataset.state==='brake',
       toeF:level>=2?config.toeF:0,toeR:level>=2?config.toeR:0,camberF:level>=2?config.camberF:0,camberR:level>=2?config.camberR:0}:interp(k);
     frame=[config,lap*route.length,query,travel];
-    if(performance.now()-last>30||telemetryKey===null||$('play').title!=='Pause'){
+    if(system==='Engine'||performance.now()-last>30||telemetryKey===null||$('play').title!=='Pause'){
       $('rideOut').textContent=level>=2?front.toFixed(1)+' / '+rear.toFixed(1)+' mm':'—';
       for(const [id,key] of [['pitchOut','pitch'],['rollOut','roll'],['steerOut','steer']])
         $(id).textContent=level>=(key==='steer'?1:2)?(interp(key)*180/Math.PI).toFixed(2)+'°':'—';
       renderer?.frame(...frame);metrics(interp);last=performance.now();
     }
+    position=lap;engine.tick(lap);
     $('cursor').setAttribute('transform','translate('+lap*1000+' 0)');
     $('readout').textContent=Math.round(interp('v')*3.6)+' km/h · '+(interp('ay')/9.80665).toFixed(2)+' g';
   }

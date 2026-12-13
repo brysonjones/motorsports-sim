@@ -8,7 +8,6 @@ import {follower} from './follow.mjs';
 import {garage} from './garage.mjs';
 import { defaults, simulate, atTime, clock, models } from './physics.mjs';
 import { circuit } from './track.mjs';
-import { wheel } from './wheel.mjs';
 
 const $ = id => document.getElementById(id);
 const root = document.documentElement;
@@ -62,9 +61,8 @@ if (!document.fullscreenEnabled) {
       : 'M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6');
   };
 }
-$('landmark').innerHTML = wheel();
 
-function drawCircuit(track, points, suzuka, origin) {
+function drawCircuit(track, points, crossing, origin) {
   track.setAttribute('d', circuit(points));
   const length = track.getTotalLength();
   const position = u => track.getPointAtLength(((u%1+1)%1)*length);
@@ -80,12 +78,13 @@ function drawCircuit(track, points, suzuka, origin) {
     return line.join('');
   }
   posterArt(track,position);
-  if(suzuka)$('pit').setAttribute('d','M759 77 Q785 82 811 105 L985 146 Q1016 148 1040 144');
   const start=position(origin),ahead=position(origin+.001);
   const rotation=Math.atan2(ahead.y-start.y,ahead.x-start.x)*180/Math.PI;
   $('finish').setAttribute('transform', 'translate('+start.x+' '+start.y+') rotate('+rotation+')');
-  const bridge=segment(.793,.822);
-  if(suzuka)for (const path of $('bridge').children) path.setAttribute('d',bridge);
+  if(crossing){
+    const bridge=segment(...crossing);
+    for(const path of $('bridge').children)path.setAttribute('d',bridge);
+  }
   const trail=$('trail');
   trail.setAttribute('d',track.getAttribute('d'));
   const tail=length*.022;
@@ -99,12 +98,21 @@ function drawCircuit(track, points, suzuka, origin) {
   };
 }
 
-function run(calendar,widths) {
-  const event=calendar.find(e=>e.slug===url.searchParams.get('track'))||calendar[3];
-  const suzuka=event.slug==='suzuka',meters=event.length,km=(meters/1000).toFixed(3);
+function run(calendar) {
+  const key='motorsports-last-circuit';
+  let saved;
+  try{saved=localStorage.getItem(key)}catch{}
+  const find=slug=>calendar.find(e=>e.slug===slug);
+  const event=find(url.searchParams.get('track'))||find(saved)||calendar[0];
+  try{localStorage.setItem(key,event.slug)}catch{}
+  if(location.protocol!=='file:'&&url.searchParams.get('track')!==event.slug){
+    url.searchParams.set('track',event.slug);
+    history.replaceState(null,'',url);
+  }
+  const meters=event.length,km=(meters/1000).toFixed(3);
   const points=mapPoints(event);
-  const {route}=trackFor(event,widths,url.searchParams.get('line')!=='center');
-  const draw = drawCircuit($('track'),points,suzuka,route.startIndex/route.n);
+  const {route}=trackFor(event,null,url.searchParams.get('line')!=='center');
+  const draw = drawCircuit($('track'),points,event.bridge,route.startIndex/route.n);
   for(const e of calendar)$('venueMenu').add(new Option(String(e.round).padStart(2,'0')+' · '+e.name,e.slug));
   $('venueMenu').value=event.slug;
   $('venueMenu').onchange=()=>{
@@ -116,11 +124,7 @@ function run(calendar,widths) {
   $('map').setAttribute('aria-label',event.name+' circuit and current car position');
   $('traceTotal').textContent=km+' km';
   document.querySelector('.total').textContent=' / '+km;
-  if(!suzuka){
-    document.querySelector('.poster').classList.add('other');
-    $('landmark').hidden=true;
-    document.querySelector('.facts').textContent=event.country+' / '+km+' km / R'+String(event.round).padStart(2,'0');
-  }
+  document.querySelector('.facts').textContent=event.country+' / '+km+' km / R'+String(event.round).padStart(2,'0');
   const slider=$('progress');
   slider.max=meters;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -139,7 +143,7 @@ function run(calendar,widths) {
   if(requested>=0)level=requested;
   $('model').value=level;
   modelPicker($('model'));
-  const studio=garage(route,(c,rebuild=true)=>{config=c;solve(rebuild)},seek,store,calendar,widths);
+  const studio=garage(route,(c,rebuild=true)=>{config=c;solve(rebuild)},seek,store,calendar);
   function solve(rebuild=true){
     const keepTime=overlay.duration();
     result=simulate(route,config,level);
@@ -180,9 +184,10 @@ function run(calendar,widths) {
 
     const x=lap*route.n, i=Math.floor(x)%route.n;
     const z=result.samples[i], next=result.samples[(i+1)%route.n];
-    const interp=key=>z[key]+(next[key]-z[key])*(x-Math.floor(x));
+    // Discrete driver commands and engine readings belong to one gear.
+    const interp=key=>['dc','iceKW','rpm'].includes(key)?z[key]:z[key]+(next[key]-z[key])*(x-Math.floor(x));
     const duration=overlay.duration(),finished=duration&&elapsed>=result.seconds;
-    const [state,label]=finished?['finish','Finished']:phase(config,interp('ax'),interp('drag'));
+    const [state,label]=finished?['finish','Finished']:phase(config,z.ax,z.drag);
     $('driveState').dataset.state=state;$('driveState').textContent=label;
     $('car').setAttribute('fill',state==='brake'?'#ef4038':state==='power'?'#00a66d':'var(--accent)');
     closeup.draw(lap);overlay.tick(lap,elapsed);
@@ -278,9 +283,7 @@ function run(calendar,widths) {
 try {
   const response = await fetch('./data/calendar.json');
   if (!response.ok) throw Error(response.status);
-  const widths=await fetch('./data/Suzuka.csv');
-  if(!widths.ok)throw Error(widths.status);
-  run(await response.json(),await widths.text());
+  run(await response.json());
 } catch (error) {
   console.error(error);
   $('error').hidden=false;

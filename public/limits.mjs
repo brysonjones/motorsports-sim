@@ -1,3 +1,4 @@
+import {power,gearAt,capacity,delivered,shiftTime} from './powertrain.mjs';
 // Equivalent single-track road-wheel angle, not steering wheel rotation.
 // Illustrative high-lock package and actuator envelope, shared across circuits.
 export const lockDegrees=23,rateDegrees=90;
@@ -5,9 +6,12 @@ export function checkLap(lap,c){
   const errors=new Set(),samples=lap.samples;
   const deg=180/Math.PI,L=c.wheelbase/1000;
   const geometric=z=>Math.atan(L*z.ay/(z.v*z.v));
+  let fuel=0,energy=0,allocated=0;
   let lock=0,rate=0,clearance=Infinity,peakMismatch=0,sumSquared=0;
   const transient=lap.peakDemand!==undefined;
   let mapPeak=0,mapSquared=0;
+  const gearAtIndex=i=>samples[i].gear,speed=i=>samples[i].v;
+  const length=i=>(speed(i)+speed((i+1)%samples.length))*(lap.time[i+1]-lap.time[i])/2;
   const mapped=samples[0]?.aeroFront!==undefined;
   for(let i=0;i<samples.length;i++){
     const z=samples[i],next=samples[(i+1)%samples.length];
@@ -36,11 +40,26 @@ export function checkLap(lap,c){
       peakMismatch=Math.max(peakMismatch,error);
       sumSquared+=error*error;
     }
-    const available=950*(Math.min(3150,168+.284*z.rpm)*c.efficiency/360+.94*z.dc);
-    if(!(force*z.v<=available+.1))errors.add('Power balance');
-    if(!(z.dc>=0&&z.dc<=c.boost+1e-6))errors.add('Electric power');
+    const prev=samples[(i+samples.length-1)%samples.length];
+    const mean=(z.v+next.v)/2,ds=dt*mean;
+    const gear=gearAt(c,z.v,prev.gear),motor=power(c,z.v,0,gear);
+    const remaining=shiftTime(c,i,gearAtIndex,speed,length,samples.length);
+    const cap=capacity(c,motor,mean,ds,remaining,z.pickup,z.ersLimit);
+    const expected=delivered(motor,cap,force,mean);
+    if(!(z.gear===gear&&z.shift===gear-prev.gear&&Math.abs(motor.rpm-z.rpm)<1e-5&&
+      motor.rpm*Math.max(1,next.v/z.v)<=12500.001&&Math.abs(cap.cut-z.cut)<1e-6))errors.add('Gear schedule');
+    if(!(force<=cap.force+.001&&Math.abs(Math.max(0,force)*mean-950*(z.iceKW+.94*z.dc))<.1))errors.add('Power balance');
+    if(!(z.pickup>=0&&z.pickup<=1&&z.throttle>=0&&z.throttle<=z.pickup+1e-6&&
+      Math.abs(z.throttle-expected.throttle)<1e-6&&z.brakeInput>=0&&z.brakeInput<=c.brakeUse/100+1e-6&&
+      Math.abs(z.brakeInput*z.brake-Math.max(0,-force))<.001&&!(z.throttle*z.brakeInput)))errors.add('Pedal limits');
+    if(!(z.dc>=0&&z.dc<=cap.dc+1e-6&&z.ersLimit>=0&&Math.abs(z.dc-expected.dc)<1e-6))errors.add('Electric power');
+    if(!(Math.abs(z.fuelRate-expected.fuelRate)<1e-8&&Math.abs(z.fuel-fuel)<1e-6&&
+      Math.abs(z.torque-expected.torque)<1e-5))errors.add('Fuel or torque');
+    allocated+=z.ersLimit*ds/1000;
+    energy+=z.dc*dt/1000;
+    fuel+=z.fuelRate*dt;
   }
-  if(!(lap.seconds>0&&Number.isFinite(lap.seconds)&&lap.energy>=0&&lap.energy<=c.energy+1e-6))errors.add('Time or energy');
+  if(!(Math.abs(lap.fuel-fuel)<1e-6&&Math.abs(lap.energy-energy)<1e-6&&allocated<=c.energy+1e-6&&lap.seconds>0&&Number.isFinite(lap.seconds)&&lap.energy>=0&&lap.energy<=c.energy+1e-6))errors.add('Time or energy');
   if(!(lock<=lockDegrees))errors.add('Steering lock');
   if(!(rate<=rateDegrees))errors.add('Steering rate');
   if(lap.peakDemand!==undefined&&!(lap.peakDemand<=100))errors.add('Tire grip');

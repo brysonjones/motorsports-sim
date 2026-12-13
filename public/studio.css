@@ -29,7 +29,6 @@ footer {height:clamp(74px,11vh,112px)}
 @media(max-width:680px) and (max-aspect-ratio:4/5) {
   .poster {width:100%}
   .venue {top:3%}
-  #landmark {bottom:3%}
   footer {height:auto}
 }
 @media(max-height:580px) and (orientation:landscape) {
@@ -176,7 +175,6 @@ body:not(.design) .poster {width:min(100%,calc((100svh - 224px)*2.1))}
 @media(min-width:901px) and (min-aspect-ratio:1/1) {
   body:not(.design) .venue {top:-9%;left:2%}
   body:not(.design) h1 {font-size:10cqw}
-  body:not(.design) #landmark {width:34%;bottom:-6%}
 }
 @media(max-width:900px) and (orientation:landscape) {
   body:not(.design) main {grid-template-columns:minmax(0,1fr) 290px;gap:2vw}
@@ -196,7 +194,6 @@ body:not(.design) .poster {width:min(100%,calc((100svh - 224px)*2.1))}
   body:not(.design) .venue {top:-6%;left:0}
   body:not(.design) h1 {font-size:10cqw}
   body:not(.design) .facts {font-size:clamp(7px,2.25cqw,12px);gap:.6em}
-  body:not(.design) #landmark {width:30%;bottom:0}
   #follow {padding:6px 0 0;gap:6px;border:0;border-top:1px solid var(--line)}
   .lineTitle h2 {font-size:21px}
   #apex {min-height:30px}
@@ -208,7 +205,6 @@ body:not(.design) .poster {width:min(100%,calc((100svh - 224px)*2.1))}
 }
 @media(orientation:portrait) and (max-width:500px){
   body:not(.design) .facts {font-size:clamp(8px,2.35vw,11px);max-width:40cqw;flex-wrap:wrap;row-gap:3px}
-  body:not(.design) .facts i:first-of-type {display:none}
   body:not(.design) .venue {top:-9%}
 }
 #cornerData {padding-bottom:10px;border-bottom:1px solid var(--line)}
@@ -231,9 +227,9 @@ body:not(.design) .poster {width:min(100%,calc((100svh - 224px)*2.1))}
 #venueSelect select {position:absolute;inset:0;width:100%;opacity:0}
 #venueSelect:focus-within {outline:2px solid var(--ink)}
 #trackName {font:italic 900 clamp(17px,1.55vw,26px)/1 Archivo,Arial;letter-spacing:-.035em}
-.poster.other .venue {top:-21%;left:2%}
-body:not(.design) .poster.other h1 {font-size:7cqw}
-.poster.other .facts {font-size:clamp(10px,1.5cqw,16px);margin-top:.3em}
+.poster .venue {top:-21%;left:2%}
+body:not(.design) .poster h1 {font-size:7cqw}
+.poster .facts {font-size:clamp(10px,1.5cqw,16px);margin-top:.3em}
 #overlay {align-self:stretch;justify-self:stretch;padding:18px 0;min-width:0;display:grid;grid-template-rows:auto auto 1fr auto auto;gap:6px}
 #timing {display:block;min-height:0;height:100%;width:100%;cursor:crosshair;touch-action:pan-y;contain:size}
 #legends {display:grid;gap:1px}
@@ -282,8 +278,8 @@ body:not(.design) .poster.other h1 {font-size:7cqw}
   .modelRow button i {width:8px}
 }
 @media(orientation:portrait) {
-  body:not(.design) .poster.other {width:min(100%,calc((max(660px,100svh) - 295px)*.73));transform:translateY(4%)}
-  body:not(.design) .poster.other .venue {top:-19%}
+  body:not(.design) .poster {width:min(100%,calc((max(660px,100svh) - 295px)*.73));transform:translateY(4%)}
+  body:not(.design) .poster .venue {top:-19%}
   body:has(#overlay:not([hidden])) main {grid-template-rows:minmax(360px,56%) minmax(270px,1fr)}
   #overlay h2 {font-size:22px}
 }
@@ -307,7 +303,7 @@ body:not(.design) .poster.other h1 {font-size:7cqw}
 }
 @media(orientation:landscape) and (max-height:590px) {
   body:has(#overlay:not([hidden])) {min-height:530px}
-  body:not(.design) .poster.other {width:min(90%,calc((100svh - 185px)*1.55))}
+  body:not(.design) .poster {width:min(90%,calc((100svh - 185px)*1.55))}
   #overlay {padding:5px 0;gap:2px}
 }
 @media(orientation:landscape) and (max-width:760px) {
@@ -576,4 +572,34 @@ body:has(dialog[open]) {overflow:hidden}
  #traceInfo i {font:9px/12px Plex,monospace}
  #traceInfo strong {padding-bottom:2px}
  #plotAxis {font-size:9px}
+}
+
+/* Driver channels use the same lap station and cursor as the speed trace. */
+#optimizeInputs {align-self:flex-start;margin:0 0 12px;font-weight:600;min-height:24px}
+#optimizeInputs:disabled {opacity:.55;cursor:default}
+#engineData {font-size:12px}
+#inputs {touch-action:pan-y;cursor:crosshair;margin:6px 0}
+.inputChannel {display:grid;grid-template-columns:106px 1fr;gap:10px;align-items:center}
+.inputChannel span,#inputTotals {display:flex;justify-content:space-between}
+.inputChannel svg {display:block;width:100%;height:clamp(24px,3.5vh,42px);border-block-end:1px solid var(--line)}
+.inputChannel path {fill:none;stroke:currentColor;vector-effect:non-scaling-stroke;stroke-width:1.5}
+.inputChannel:first-child .liveInput {stroke:#007048}
+.inputChannel:nth-child(2) .liveInput {stroke:#bf221b}
+.inputChannel .priorInput {stroke-dasharray:3 4;opacity:.5}
+.inputChannel .inputCursor {stroke:var(--accent);stroke-width:2}
+#inputTotals {flex-wrap:wrap;gap:4px 12px;font-size:11px}
+@media(max-width:600px){
+  .inputChannel {grid-template-columns:90px 1fr;font-size:11px}
+  #inputTotals {display:grid;grid-template-columns:1fr 1fr}
+  #inputTotals span:nth-child(even){text-align:right}
+}
+@media(min-width:761px){
+  .design .analysis:has(#engineData:not([hidden])) {gap:8px}
+  .design .analysis:has(#engineData:not([hidden])) #visual {min-height:185px;max-height:35vh}
+  .design .analysis:has(#engineData:not([hidden])) #trace {height:64px}
+}
+.analysis:has(#engineData:not([hidden])) .graph {margin-left:116px}
+@media(max-width:600px){
+  .analysis:has(#engineData:not([hidden])) .graph {margin-left:100px}
+  .analysis:has(#engineData:not([hidden])) .graph .plotTitle {flex-wrap:wrap;gap:3px}
 }

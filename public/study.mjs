@@ -29,7 +29,13 @@ export const systems={
     rideR:['Rear ride height','mm',65,95,1,2,true]
   },
   Engine:{
-    efficiency:['Thermal efficiency','%',41,52,.5,0],
+    shiftRPM:['Upshift target','rpm',10800,12400,50,0,true],
+    pickupMs:['Throttle pickup','ms',60,400,10,0,true],
+    brakeUse:['Braking limit','%',85,100,1,0,true],
+    exitBias:['ERS exit bias','',-2,4,.25,0,true],
+    torquePeak:['Torque peak','rpm',7500,9500,50,0,true],
+    shiftMs:['Shift duration','ms',10,40,1,0],
+    efficiency:['Peak efficiency','%',41,52,.5,0],
     boost:['ERS power cap','kW',0,300,5,0],
     energy:['Usable energy','MJ',0,4.5,.1,0],
     gearing:['Top gear redline','km/h',305,380,1,0,true]
@@ -65,6 +71,7 @@ export function snap(k,x){
 }
 // Travel from a baseline. Absent fields are shared hardware or calibration.
 export const adjustments=Object.freeze({
+  shiftRPM:900,pickupMs:140,brakeUse:8,exitBias:3,
   camberF:.6,camberR:.6,toeF:.08,toeR:.08,rideF:6,rideR:8,
   springF:25,springR:25,barF:20,barR:20,damperF:1.5,damperR:1.5,
   rebound:.2,bump:6,wing:6,balance:2,bias:3
@@ -97,7 +104,7 @@ export function optimize(track,config,level,keys,onProgress=()=>{},base){
   }
   evaluate(best);
   // Deterministic low-discrepancy coverage followed by shrinking coordinate steps.
-  const primes=[2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83];
+  const primes=[2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97,101,103,107,109,113];
   function radical(i,b){
     let s=0,r=1/b;
     while(i){s+=i%b*r;i=Math.floor(i/b);r/=b}

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>Suzuka Circuit · Motorsports Sim</title>
+  <title>Motorsports Sim</title>
   <link rel="icon" href="mark.svg">
   <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="brand.css">
@@ -59,15 +59,14 @@
   <main>
     <div class="poster">
       <div class="venue">
-        <h1>Suzuka</h1>
-        <div class="facts"><span class="flag"></span>Japan <i></i> 5.807 km <i></i> 18 turns</div>
+        <h1></h1>
+        <div class="facts"></div>
       </div>
-      <svg id="map" viewBox="0 0 1200 520" role="img" aria-label="Suzuka Circuit, Japan. A single dot follows the figure-eight Grand Prix course.">
+      <svg id="map" viewBox="0 0 1200 520" role="img" aria-label="Selected circuit and current car position">
         <defs>
           <pattern id="check" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="var(--paper)"/><path d="M0 0h4v4H0zm4 4h4v4H4z" fill="var(--ink)"/></pattern>
         </defs>
         <g fill="none" stroke="currentColor" stroke-linejoin="round">
-          <path id="pit" stroke-width="2.2"/>
           <g id="kerbs" stroke-width="4.5"></g>
           <path id="track" stroke-width="15"/>
           <g id="finish"><rect x="-6" y="-9" width="12" height="18" stroke="none" fill="url(#check)"/></g>
@@ -76,7 +75,6 @@
           <circle id="car" r="13" stroke-width="4" stroke="var(--paper)" fill="var(--accent)"/>
         </g>
       </svg>
-      <div id="landmark" aria-hidden="true"></div>
     </div>
     <section id="overlay" hidden>
       <div class="study-heading"><h2>Lap comparison</h2>
@@ -105,7 +103,7 @@
     <section id="workbench" hidden>
       <div class="analysis">
         <div class="study-heading">
-          <div><small class="eyebrow"><span id="setupTrack">Suzuka</span> · <span id="lineMode"></span></small><h2>Vehicle setup</h2></div>
+          <div><small class="eyebrow"><span id="setupTrack"></span> · <span id="lineMode"></span></small><h2>Vehicle setup</h2></div>
           <button id="export" class="minor">Export lap ↓</button>
         </div>
         <div id="visual">
@@ -119,6 +117,11 @@
           <button id="amplify" aria-pressed="false" title="Double changes in ride height, pitch, roll and steering for inspection only">Motion 1×</button>
         </div>
         <div id="insight"></div>
+        <section id="engineData" hidden aria-label="Powertrain telemetry">
+          <div class="plotTitle"><strong id="driverKey">Driver inputs</strong><span id="torqueOut"></span></div>
+          <div id="inputs" role="img" aria-label="Throttle, braking and gear over lap distance. Use the lap slider to seek."></div>
+          <div id="inputTotals"><span id="fuelOut"></span><span id="ersOut"></span><span id="brakingOut"></span><span id="shiftsOut"></span></div>
+        </section>
         <section id="aeroData" hidden aria-label="Mapped aerodynamics">
           <div>
             <div class="plotTitle"><strong>Floor response</strong><span id="floorValue"></span></div>
@@ -154,7 +157,7 @@
             <path id="line" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/>
             <path id="cursor" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke" d="M0 0V160"/>
           </svg>
-          <div class="plotTitle"><span>0 km</span><span id="readout"></span><span id="traceTotal">5.807 km</span></div>
+          <div class="plotTitle"><span>0 km</span><span id="readout"></span><span id="traceTotal"></span></div>
         </div>
         <div id="study" hidden>
           <div id="report" aria-live="polite"></div>
@@ -172,6 +175,7 @@
           <p><strong>Modeled</strong> <span id="included"></span></p>
           <p><strong>Not modeled</strong> <span id="excluded"></span></p>
         </div>
+        <button id="optimizeInputs" class="minor" hidden>Optimize inputs</button>
         <div id="fields"></div>
         <p id="hint"></p>
         <div class="actions"><button class="primary" id="optimize">Optimize lap</button><button class="minor" id="restore">Reset setup</button></div>
@@ -188,9 +192,9 @@
       <svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.2 8.2 0 1 1 .7 6"/></svg>
     </button>
     <label class="scrubber">
-      <input id="progress" aria-label="Lap position" type="range" min="0" max="5807" step="1" value="0">
+      <input id="progress" aria-label="Lap position" type="range" min="0" max="1" step="1" value="0">
     </label>
-    <div class="distance"><span id="distance">0.000</span><span class="total"> / 5.807</span><span id="units"> km</span></div>
+    <div class="distance"><span id="distance">0.000</span><span class="total"> / —</span><span id="units"> km</span></div>
     <label class="rate"><span id="rateText">1×</span><span class="chevron"></span>
       <select id="rate" aria-label="Playback speed">
         <option value="0.25">0.25×</option><option value="0.5">0.5×</option>

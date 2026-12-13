@@ -31,10 +31,10 @@ test('vehicle-specific path selection replays the full lap with its own curvatur
     assert.equal(check.seconds,r.seconds);
     assert.equal(atTime(r,r.seconds),1);
     assert.ok(Math.abs(r.travel-route.length)>1);
-    for(const z of r.samples){
+    for(const [i,z] of r.samples.entries()){
       const demand=z.drag+defaults.mass*z.ax;
       assert.ok(z.lateral>=-.001 && demand<=z.drive+.001 && -demand<=z.brake+.001);
-      assert.ok(demand*z.v/950<=power(defaults,z.v,0).ice+z.dc*.94+.001);
+      assert.ok(demand*(z.v+r.samples[(i+1)%r.samples.length].v)/1900<=power(defaults,z.v,0,z.gear).ice*(1-z.cut)+z.dc*.94+.001);
     }
     const marks=apexes(route,r.offset);
     assert.ok(marks.length>=10);

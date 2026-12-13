@@ -4,7 +4,7 @@ import {clock,models} from './physics.mjs';
 import {fields,adjustments} from './study.mjs';
 const $=id=>document.getElementById(id);
 const gain=seconds=>(seconds>0?'−':seconds<0?'+':'')+Math.abs(seconds).toFixed(3)+' s';
-export function seasonPanel(calendar,widths,store,options,apply,save){
+export function seasonPanel(calendar,store,options,apply,save){
   const dialog=$('seasonDialog'),book=store.book;
   let worker,outcome;
   const elements=new Map();
@@ -103,7 +103,7 @@ export function seasonPanel(calendar,widths,store,options,apply,save){
     $('seasonStart').textContent='Stop search';
     $('seasonReport').textContent='Running round 1 of 24…';
     const w=worker=new Worker(new URL('./season-worker.mjs',import.meta.url),{type:'module'});
-    const args={calendar,widths,base:book.base,...options()};
+    const args={calendar,base:book.base,...options()};
     const version=JSON.stringify(args.base);
     w.onmessage=({data})=>{
       if(worker!==w)return;

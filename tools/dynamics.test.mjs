@@ -47,7 +47,7 @@ test('heave, wheel loads and tire use stay bounded at the integration step and h
   const delta=Math.max(...a.front.map((v,i)=>Math.abs(v-b.front[i])));
   assert.ok(delta<.01,String(delta));
   assert.equal(models.length,5);
-  assert.equal(tunable(4).length,21);
+  assert.equal(tunable(4).length,26);
   assert.ok(tunable(4).includes('damperF') && !tunable(3).includes('damperF'));
   assert.equal(vehicle(config,3).cl,vehicle(config,4).cl);
   const r=simulate({...t,paths},config,4);

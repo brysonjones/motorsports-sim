@@ -2,10 +2,10 @@ import {readFileSync} from 'node:fs';
 import {audit} from './audit.mjs';
 import {trackFor} from '../public/tracks.mjs';
 import {models,defaults,simulate} from '../public/physics.mjs';
-const calendar=JSON.parse(readFileSync('public/data/calendar.json')),widths=readFileSync('public/data/Suzuka.csv','utf8');
+const calendar=JSON.parse(readFileSync('public/data/calendar.json'));
 const report=[];
 for(const event of calendar){
-  const {route}=trackFor(event,widths);
+  const {route}=trackFor(event);
   for(const optimized of [true,false]){
     if(!optimized)route.paths=null;
     for(const mapped of [0,1])for(let level=mapped?3:0;level<models.length;level++){

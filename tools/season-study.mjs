@@ -6,7 +6,6 @@ import {seasonStudy} from '../public/season.mjs';
 const level=Number(process.argv.slice(2).find(x=>x!=='--map')??3);
 const base={...defaults,mapped:Number(process.argv.includes('--map'))};
 const calendar=JSON.parse(readFileSync('public/data/calendar.json'));
-const widths=readFileSync('public/data/Suzuka.csv','utf8');
-const result=seasonStudy({calendar,widths,base,level,fast:true,keys:tunable(level)});
+const result=seasonStudy({calendar,base,level,fast:true,keys:tunable(level)});
 const weights=Object.fromEntries(calendar.map(e=>[e.slug,1]));
 console.log(JSON.stringify({model:models[level],limits:adjustments,...result,weights,scores:score(result.rows,weights)},null,2));

@@ -24,7 +24,13 @@ export const explanations={
   toeR:'Rear wheel direction per side. Positive is toe-in. More toe can cost straight-line speed through tire scrub.',
   rideF:'Front floor height at rest. Changes ground clearance, center of gravity and the effective floor downforce in aero models.',
   rideR:'Rear floor height at rest. Relative to front height it sets static rake. It also changes the center of gravity and floor performance.',
-  efficiency:'Share of fuel energy converted into engine output. Higher efficiency delivers more power at the same fuel flow.',
+  shiftRPM:'Target engine speed for an upshift. Higher values hold a lower gear longer. Downshifts use a lower threshold to prevent hunting.',
+  pickupMs:'Time to ramp back to full throttle after a braking zone in the preview lap. Shorter ramps demand more rear grip on exit.',
+  brakeUse:'Maximum share of available braking grip to use. A lower limit moves braking earlier and leaves more tire capacity in reserve.',
+  exitBias:'Weights electric energy by speed. Positive values favor slower exits, zero spreads it evenly per meter and negative values favor high speeds.',
+  torquePeak:'Engine speed at the top of the torque curve before fuel limits. Moving it up trades low-speed pull for high-speed output.',
+  shiftMs:'Duration of the combustion torque dip during each upshift. Electric drive can still assist within the deployment budget.',
+  efficiency:'Peak share of fuel energy converted into engine output. Higher efficiency delivers more power at the same fuel flow.',
   boost:'Maximum electric power the motor can add at once. A higher cap can improve acceleration if enough energy and grip are available.',
   energy:'Electrical energy available for one lap. A larger budget allows more assistance on straights and gentle bends, up to the power cap.',
   gearing:'Speed at maximum engine rpm in eighth gear. Raising it makes all eight gears taller and lowers rpm at a given speed in each gear.',
@@ -58,7 +64,7 @@ export function coverage(system,level,mapped=false){
       if(level<2)return ['Standard grip and mass settings.','Camber, toe and ride height. Switch to Full car or higher to include them.'];
       return ['Static wheel angles, ride height, toe drag and an approximate grip response to cornering load.','Measured camber curves, bump steer and suspension linkage motion.'];
     case 'Engine':
-      return ['Eight gears, fuel flow limits and electric boost from a one-lap energy budget.','Energy recovery, shift delays and engine temperatures.'];
+      return ['RPM and load maps, fuel use, shift cuts, throttle pickup, braking points and one-lap ERS allocation.','Regeneration, turbo lag, temperatures, fuel mass change or a calibrated team engine map.'];
     case 'Aero':
       if(level<3)return ['Base drag increases with the square of speed.','Wing drag, downforce and aero balance. Switch to Full car + aero to include them.'];
       if(mapped)return [level===4?'Simulated ride heights, roll and estimated flow yaw change floor load, drag and aero balance.':'Spring compression, roll and estimated flow yaw change floor load, drag and aero balance.',

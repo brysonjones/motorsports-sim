@@ -96,12 +96,12 @@ export function selectPath(t,solve,refine){
   // Always re-solve the complete blended lap so braking can propagate across joins.
   // Hold blend windows fixed to the geometry when the clock origin changes.
   const station=i=>(i+t.n-(t.startIndex||0))%t.n;
-  const cuts=t.name&&t.slug!=='suzuka'?[0,...Array.from({length:8},(_,j)=>{
+  const cuts=[0,...Array.from({length:8},(_,j)=>{
     const middle=Math.round(t.n*(j+1)/9);
     let at=middle;
     for(let i=middle-18;i<=middle+18;i++)if(Math.abs(t.curvature[station(i)])<Math.abs(t.curvature[station(at)]))at=i;
     return at;
-  }),t.n]:[0,775,1470,1950,2430,2860,3460,4090,4880,5807].map(m=>Math.round(m*t.n/5807));
+  }),t.n];
   const d=new Float64Array(t.n),sectors=[];
   for(let j=1;j<cuts.length;j++){
     const a=station(cuts[j-1]),b=station(cuts[j]);

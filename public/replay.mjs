@@ -97,8 +97,8 @@ export function replayMap(route,points){
       ctx.beginPath();ctx.moveTo(-.3,-.24);ctx.lineTo(.17,0);ctx.lineTo(-.3,.24);
       ctx.lineWidth=.16;ctx.strokeStyle=paper;ctx.stroke();ctx.restore();
     }
-    if(route.slug==='suzuka'){
-      const a=(Math.round(.793*n)+n-route.startIndex)%n,b=(Math.round(.822*n)+n-route.startIndex)%n;
+    if(route.bridge){
+      const a=(Math.round(route.bridge[0]*n)+n-route.startIndex)%n,b=(Math.round(route.bridge[1]*n)+n-route.startIndex)%n;
       track(a,b,stroke+5,paper);track(a,b,stroke,ink);
     }
     ctx.save();ctx.translate(xs[0],ys[0]);

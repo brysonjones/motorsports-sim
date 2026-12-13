@@ -27,7 +27,7 @@ for(const worker of ['search.mjs','season-worker.mjs']){
   const src='data:text/javascript;base64,'+Buffer.from(await bundle(worker)).toString('base64');
   app=app.replace('./'+worker,()=>src);
 }
-for(const file of ['data/calendar.json','data/Suzuka.csv']){
+for(const file of ['data/calendar.json']){
   const data=await inline(file,file.endsWith('csv')?'text/csv':'application/json');
   app=app.replace('./'+file,()=>data);
 }

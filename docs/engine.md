@@ -2,9 +2,9 @@
 
 ## Objective
 
-Minimize a dry flying lap on the selected circuit or the sum across [24 rounds](#season-search). Suzuka (5,807 m) is the default. Hold tire technology, ambient conditions, engine efficiency and available electrical energy fixed during setup searches. Show the fastest **evaluated** setup and the starting setup, with enough detail to reproduce both. This is an engineering sandbox. No performance prediction has been validated against a team car.
+Minimize a dry flying lap on the selected circuit or the sum across [24 rounds](#season-search). Hold tire technology, ambient conditions, engine efficiency and available electrical energy fixed during setup searches. Show the fastest **evaluated** setup and the starting setup, with enough detail to reproduce both. This is an engineering sandbox. No performance prediction has been validated against a team car.
 
-See [validation tests and limitations](validation.md) for the Monaco repair, independent checks and resolution study. The current solver revisions are QSS-3 and Transient-2.
+See [validation tests and limitations](validation.md) for the Monaco repair, independent checks and resolution study. The current solver revisions are QSS-4 and Transient-3.
 
 ## Delivery plan
 
@@ -37,9 +37,9 @@ Pinned to [FIA Section C, Issue 05, 10 December 2026](https://www.fia.com/system
 | --- | --- |
 | C2.3.3 | Wheelbase at legality setup ≤ 3.4 m. |
 | C4.1–2, C4.7 | Qualifying minimum is 726 kg plus nominal tire mass. Use **46 kg as a placeholder** until the official value is supplied. On level ground front and rear masses must be at least 44% and 54% of the minimum respectively. Heat hazard provisions excluded. |
-| C5.1, C5.2 | Assume a 1.6 L V6. The 3,150 MJ/h ceiling gives 875 kW of fuel input. Constant efficiency approximates peak shaft power. RPM, cylinder and partial-load limits are not certified. |
+| C5.1, C5.2 | Assume a 1.6 L V6. The 3,150 MJ/h ceiling gives 875 kW of fuel input. RPM, load and a torque curve determine shaft power. RPM, cylinder and partial-load limits are not certified. |
 | C5.2.7–10 | Absolute DC limit 375 kW. Use at most 300 kW propulsion for this qualifying study and 4.5 MJ of usable state-of-charge swing. No harvesting. Event-specific speed curves in FIA-F1-DOC-111, sporting limits, per-lap recharge allowances and losses beyond the modeled efficiencies require further data. |
-| C9.6 | Eight fixed forward ratios modeled through their redline speeds. No shift transients or ratio nomination checks. |
+| C9.6 | Eight fixed forward ratios modeled through their redline speeds. Upshifts include a finite torque cut. Ratio nomination is unchecked. |
 | C3, C10–C15 | Aerodynamic volumes, active states, suspension geometry, wheels, brakes, structural testing and cockpit requirements still need geometric or test evidence. The car is conceptual. |
 
 ## Solver details and limits
@@ -49,7 +49,7 @@ The four quasi-steady modes retain parasitic drag, rolling resistance, gearing a
 - 720 equal stations use periodic 13 m Gaussian smoothing. The solver uses the map direction and a scaled distance, flat road, no wind and air density 1.2 kg/m³. Lateral demand is mass × speed² × signed curvature. Tire force capacity is proportional to load raised to one minus the load exponent, normalized at 2 kN. The exponent uses a 200 N floor in the coefficient. Combined-slip longitudinal capacity uses 1.06 times the remaining circular reserve. The pair model assumes ideal sharing within an axle.
 - Front normal load is static weight plus front downforce minus mass × longitudinal acceleration × CG height / wheelbase. Roll centers are assumed at 45 and 75 mm. Axle roll stiffness is wheel rate × track² / 2 plus anti-roll bar stiffness. Elastic moment uses CG height above the interpolated roll axis. The geometric contribution uses axle lateral force × roll center height. Transfer clips at wheel unload. Geometry, tire response and aero surfaces need calibration.
 - Drag and downforce are dynamic pressure times effective area. Wing incidence in degrees adds 0.00092 × angle² to drag area and 0.105 × angle to downforce area. Those coefficients are hypotheses. No CFD is performed.
-- Gears set redline at 12,500 rpm. Approximate ICE output uses the lower of the RPM-dependent and overall energy ceilings multiplied by assumed efficiency. ERS energy is allocated evenly per eligible meter with absolute curvature below 0.004 per meter. Unused allocations remain unused. Conversion efficiencies are 94% electric and 95% final drive. This is a one-lap policy without charge recovery.
+- [Engine and driver controls](powertrain.md) combine a torque and efficiency map, a fuel flow limit, shift interruptions, throttle pickup, bounded braking and demand-weighted electrical deployment. See the linked notes for the control search and additional CSV fields.
 - Single-lap quasi-steady search includes the starting setup, 64 deterministic Halton candidates and four rounds of decreasing coordinate steps, skipping duplicates. Locked technology assumptions prevent the search from simply buying grip or power. The objective is elapsed seconds. Manual edits invalidate the prior search. Use the JSON study for run history and the lap CSV for samples. Running `node tools/benchmark.mjs` repeats the default study and replays its winner at four resolutions.
 - CSV uses SI units except gear, rpm, electrical power in kW and energy in MJ. Positive lateral acceleration indicates a right turn in the map frame. FL, FR, RL and RR are vertical loads in newtons. Steering is an approximate road wheel angle from a linear slip model. In the quasi-steady solvers body roll and pitch are static estimates. Neither travel limits nor transient feasibility are guaranteed.
 
@@ -59,17 +59,13 @@ The [garage](https://motorsports-sim.pages.dev/?view=garage) uses a local Three.
 
 [Chase](https://motorsports-sim.pages.dev/?view=garage&camera=chase) samples a spline through the same filtered stations as the solver. The car stays in camera coordinates while the local track translates and rotates under it. Paint and barriers are illustrative. Widths use the estimates described below. Only the local branch appears at the crossover. The 2D poster uses the original schematic outline, so slight offsets between views are expected.
 
-## Original Suzuka centerline benchmark
-
-Before the distance correction, in the 720-station centerline study, the best of 147 evaluated designs improved from 100.0824 s to 99.5809 s. Raising wing incidence from 18° to 24° and shifting front balance to 42.5% were part of a package that traded top speed for corner speed. The combined effect is measurable within this model. The individual contribution of each change would require separate runs. On 2,880 stations, the same pair gave 100.4999 s and 100.0255 s. Use relative changes within each resolution. Absolute time has not converged to millisecond accuracy.
-
 ## Racing line and main camera
 
 The default [optimized view](https://motorsports-sim.pages.dev/) and the [centerline view](https://motorsports-sim.pages.dev/?line=center) share the same station coordinate. The close-up camera highlights the selected route with a solid line. The centerline remains available by direct link for controlled comparisons. Next apex pauses playback near an inside approach. It identifies clipping points near distinct curvature peaks where the path runs at least 1 m inside. These markers do not correspond one-to-one with numbered turns.
 
 ### Source and geometry
 
-[TUM's track database](https://github.com/TUMFTM/racetrack-database) supplies estimated left and right half-widths from satellite imagery. The original [CSV](../public/data/Suzuka.csv) and [notices](../public/data/SOURCES.txt) are included. We align TUM's start by 47 rows using a cyclic coordinate comparison with the map and interpolate the width profile by fractional distance. We smooth widths with a three-point weighted average. The resulting corridor is illustrative. Most raw samples are narrower than [Suzuka's published 10–16 m range](https://www.suzukacircuit.jp/eng/course_s/). The geometry and widths come from different sources and vintages. This is unsuitable for track-limit adjudication or real driving guidance.
+[TUM's track database](https://github.com/TUMFTM/racetrack-database) supplies estimated left and right half-widths for 12 venues. Paired width columns are aligned to each map in the [calendar](../public/data/calendar.json), interpolated by fractional distance and smoothed with a three-point weighted average. The remaining maps assume a 12 m corridor. Geometry and widths come from different sources and vintages. These estimates are unsuitable for track-limit adjudication or real driving guidance. See the [sources and licenses](../public/data/SOURCES.txt).
 
 The vehicle center must stay at least 1.55 m inside each estimated boundary at each station. That allows a 2 m car envelope plus 0.55 m per side. The constraint is a lateral approximation and does not check the swept corners of a rotating chassis. The reference station remains fixed across replays. In exported lap CSV files, s is the reference position in meters, travel is the cumulative distance on the chosen route and offset is signed lateral displacement in meters.
 
@@ -77,10 +73,8 @@ The vehicle center must stay at least 1.55 m inside each estimated boundary at e
 
 1. Generate seven bounded alternatives by moving the reference points along local normals. Accelerated projected gradient minimizes a discrete bending cost with several signed length weights. Shorter and wider arcs compete. Two variants shift corner timing early or late.
 2. Compute signed curvature and segment lengths for each trajectory. Each offset segment uses its Euclidean chord length in meters. Preserve electrical deployment zones in reference coordinates so searching a different line cannot unlock extra boost zones.
-3. Score the seven alternatives and the centerline with the current vehicle and model. Select the fastest splits over nine intervals and blend the offset profiles at joins. Re-simulate this ninth route as a complete lap to include the effects of braking and corner exits. Keep the fastest complete lap, including the centerline as a fallback.
+3. Score the seven alternatives and the centerline with the current vehicle and model. Find low-curvature joins near nine evenly spaced boundaries on each circuit. Select the fastest splits over the intervals and blend the offset profiles at joins. Re-simulate this ninth route as a complete lap to include the effects of braking and corner exits. Keep the fastest complete lap, including the centerline as a fallback.
 4. Repeat for each setup evaluated by the garage optimizer in optimized mode. In centerline mode all setups follow the fixed reference. Neither mode proves a global optimum. The full-car and point-mass models can prefer different paths.
-
-The default full-car + aero simulation produced 100.082 s on the centerline and 93.222 s on the searched line in the original implementation, before the distance correction. The size of the difference depends on the coarse reference map and assumed parameters. It is not a claim about the performance of a real car.
 
 ## Transient model
 
@@ -94,9 +88,9 @@ The fifth level adds seven vertical degrees of freedom to the prescribed-path pl
 
 ## Baseline and track setup
 
-The [2027 calendar](https://www.formula1.com/en/racing/2027) supplies 24 rounds. The [map data](https://github.com/bacinger/f1-circuits) are schematic. Suzuka and eleven additional circuits use aligned [TUM width estimates](https://github.com/TUMFTM/racetrack-database). The remaining twelve use an assumed 12 m width. The close-up labels the source type. See [data provenance](../public/data/SOURCES.txt). Curvature smoothing, width uncertainty and layout revisions can substantially change the results.
+The [2027 calendar](https://www.formula1.com/en/racing/2027) supplies 24 rounds. The [map data](https://github.com/bacinger/f1-circuits) are schematic. Twelve circuits use aligned [TUM width estimates](https://github.com/TUMFTM/racetrack-database). The remaining twelve use an assumed 12 m width. See [data provenance](../public/data/SOURCES.txt). Curvature smoothing, width uncertainty and layout revisions can substantially change the results.
 
-**Base design** changes the car shared across rounds. Mass, distribution, wheelbase, CG, track, unsprung mass, powertrain, base aero and tire calibration stay fixed during season searches. **Track setup** edits offsets from the baseline at the active venue. The limits below are illustrative engineering assumptions. They imply no particular FIA legality, availability of parts or compliance with parc fermé restrictions.
+**Base design** changes the car shared across rounds. Mass, distribution, wheelbase, CG, track, unsprung mass, powertrain hardware, base aero and tire calibration stay fixed during season searches. **Track setup** edits offsets from the baseline at the active venue. The limits below are illustrative engineering assumptions. They imply no particular FIA legality, availability of parts or compliance with parc fermé restrictions.
 
 | Setup | Absolute range | Travel either way from base |
 | --- | --- | --- |
@@ -110,9 +104,13 @@ The [2027 calendar](https://www.formula1.com/en/racing/2027) supplies 24 rounds.
 | Bump stop gap | 15–55 mm | 6 mm |
 | Wing incidence | 4–32° | 6° |
 | Front downforce share | 37–51% | 2 percentage points |
+| Upshift target | 10,800–12,400 rpm | 900 rpm |
+| Throttle pickup | 60–400 ms | 140 ms |
+| Braking limit | 85–100% | 8 percentage points |
+| ERS exit bias | −2 to 4 | 3 |
 | Front brake share | 48–68% | 3 percentage points |
 
-Both limits apply at once. A 31° wing baseline permits 25–32°. Applying a study replaces all track offsets. Editing the baseline retains and clips existing offsets to the new limits. Model selection determines which controls affect a lap. Point mass has no setup variables. Bicycle adds brake bias, Full car adds alignment and elastic suspension, Full car + aero adds wing and balance, and Transient adds dampers and bump stops.
+Both limits apply at once. A 31° wing baseline permits 25–32°. Applying a study replaces all track offsets. Editing the baseline retains and clips existing offsets to the new limits. Model selection determines which controls affect a lap. All models include the four driver settings. Bicycle adds brake bias, Full car adds alignment and elastic suspension, Full car + aero adds wing and balance, and Transient adds dampers and bump stops.
 
 Alignment is a heuristic. The axle grip multiplier uses quadratic losses around reference camber and toe, plus a correction dependent on lateral acceleration. Squared toe contributes scrub resistance. Changing average static ride height shifts the assumed CG. With Basic aero, squared deviations from 65 mm front and 75 mm rear reduce floor downforce area. The optional [aero map](aero.md) feeds running heights back into floor efficiency and load distribution. Add `--map` to either season command below to reproduce that mode.
 

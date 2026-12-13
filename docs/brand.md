@@ -2,7 +2,7 @@
 
 **Visual thesis.** A circuit map should feel like a limited-ink race poster with the precision of a trackside instrument.
 
-**Content.** Give the circuit silhouette the largest area. Identify the venue, country and course dimensions together. Reserve one open pocket of the map for a small illustration of a real landmark. The playback strip is the only action area below the map.
+**Content.** Give the circuit silhouette the largest area. Identify the venue, country and course dimensions together. Use the same title, country, lap distance and round treatment across all venues. Keep flags, landmarks and circuit silhouettes out of the shared identity. The playback strip is the only action area below the map.
 
 **Motion.** One dot follows distance along the route. A short trailing stroke shows its direction. Seeking moves the dot and its distance readout together. Stop automatic motion when reduced motion is requested.
 
@@ -12,7 +12,7 @@ We reviewed 424 distinct image URLs from the [Blipshift storefront](https://www.
 
 - [Wall art](https://www.blipshift.com/collections/wall-art) and [apparel](https://www.blipshift.com/collections/garage) often isolate a recognizable silhouette with a few flat colors. Give that role to real track geometry. Keep the line weight substantial and use a paper-colored separation at the bridge.
 - [Patches](https://www.blipshift.com/collections/patches) and [stickers](https://www.blipshift.com/collections/stickers) make economical use of slanted lettering, checks and stripes. Use one compact, original mark that still works in a browser tab.
-- Motoring Coffee pairs warm materials and heavy lettering with small, playful line drawings. Use an uncoated paper texture, a single local motif and generous empty space. Draw original graphics. Keep the research imagery out of the site.
+- Motoring Coffee pairs warm materials and heavy lettering with small, playful line drawings. Use an uncoated paper texture, generous empty space. Draw original graphics. Keep the research imagery out of the site.
 
 ## Type and graphic rules
 
@@ -28,11 +28,11 @@ Use three roles. Paper fills the field and separates overlapping shapes. Ink car
 
 Pacific is the primary palette. Use pale sky blue for the page, dark cobalt for the circuit and tangerine for the moving dot and checkered mark. Grand Prix and Club Green are alternate themes.
 
-Use the palette switcher to compare the same view at the same point on a lap. Verify normal text at 4.5 to 1 or better and control outlines at 3 to 1 or better. Keep the national flag true to its colors across palettes.
+Use the palette switcher to compare the same view at the same point on a lap. Verify normal text at 4.5 to 1 or better and control outlines at 3 to 1 or better. Use the compact checkered mark in the wordmark and favicon. Rotate venues across demos to represent the calendar.
 
-## Sources
+## Circuit data
 
-[Formula 1's circuit guide](https://www.formula1.com/en/latest/article/circuit-guide-everything-you-need-to-know-about-the-suzuka-circuit.2BbgsRdkeux78UBGbmYiZV) identifies the Ferris wheel and 18 turns. [Event details](https://www.formula1.com/en/racing/2026/japan) give the 5.807 km lap distance. [Tomislav Bacinger's circuit data](https://github.com/bacinger/f1-circuits/blob/master/circuits/jp-1962.geojson) supplies the shape. This simplified line is appropriate for visualization.
+Use the active [calendar entry](../public/data/calendar.json) for every track label and map. Keep track-specific features such as crossings local to their map. See [sources and licenses](../public/data/SOURCES.txt).
 
 ## Simulation workspace
 

@@ -1,3 +1,5 @@
+import {capacity,controls,delivered,gearAt,power,ratios,shiftTime} from './powertrain.mjs';
+export {power} from './powertrain.mjs';
 import {aeroMap} from './aero.mjs';
 import {checkLap} from './limits.mjs';
 import {transient} from './dynamics.mjs';
@@ -11,7 +13,8 @@ export const defaults=Object.freeze({
   mass:784, front:45, wheelbase:3340, cg:295, track:1580,
   springF:185, springR:155, barF:60, barR:35,
   grip:1.84, sensitivity:.12, bias:58,
-  efficiency:49, boost:270, energy:4, gearing:355,
+  efficiency:49, boost:270, energy:4, gearing:355, torquePeak:8550, shiftMs:30,
+  shiftRPM:11900, pickupMs:180, brakeUse:97, exitBias:1,
   wing:18, balance:43, floor:3.4, drag:.82,
   mapped:0,wingEfficiency:1,floorShift:0,yawLoss:4,cooling:.03
 });
@@ -144,23 +147,12 @@ export function vehicle(c,level) {
   return {forces,cl,cd,kf,kr};
 }
 
-export function power(c,v,limit) {
-  const ratio=v*3.6/c.gearing;
-  const gears=[.32,.41,.51,.61,.715,.815,.91,1];
-  let gear=0;
-  while(gear<7 && ratio>gears[gear])gear++;
-  const rpm=ratio/gears[gear]*12500;
-  const ice=Math.min(3150,168+.284*rpm)/3.6*c.efficiency/100;
-  const dc=Math.min(c.boost,limit*v);
-  return {gear:gear+1,rpm,dc,ice,force:(ice+dc*.94)*950/Math.max(1,v)};
-}
-
 // Fixed-line quasi-steady flying lap. No assumption that the start is an apex.
 export function simulate(track,c=defaults,level=3) {
   const solve=t=>checkLap(fixedLap(t,c,level),c);
   if(level!==4)return track.paths?selectPath(track,solve):solve(track);
   function refine(t,seed){
-    let result=seed,prior;
+    let result=seed,prior,policy;
     for(let pass=0;pass<(c.mapped?6:4);pass++){
       const effects=transient(result,c);
       // Conservative spatial regularization. A shortfall in adjacent cells
@@ -188,7 +180,10 @@ export function simulate(track,c=defaults,level=3) {
         }
       }
       prior=effects;
-      result=fixedLap(t,c,level,effects);
+      result=fixedLap(t,c,level,effects,policy);
+      // Hold the driver plan through suspension feedback. Replanning a
+      // discrete lift point each iteration creates an artificial oscillation.
+      if(!policy)policy=result.policy;
     }
     transient(result,c,true);
     result.peakDemand=Math.max(...result.samples.map(z=>z.peakDemand));
@@ -196,17 +191,20 @@ export function simulate(track,c=defaults,level=3) {
   }
   return track.paths?selectPath(track,solve,refine):refine(track,solve(track));
 }
-function fixedLap(track,c,level,effects){
+function fixedLap(track,c,level,effects,policy){
   const {n,ds,curvature:K,steps}=track;
   const distance=i=>steps?steps[i]:ds;
   const {forces}=vehicle(c,level);
   const max=c.gearing/3.6;
   const v=new Float64Array(n), time=new Float64Array(n+1);
-  const eligible=track.zones||K.map(k=>Math.abs(k)<.004);
-  // Divide available kJ over eligible metres. Unused allocations are left in the pack.
-  const budget=c.energy*1000/(Math.max(1,eligible.reduce((sum,ok,i)=>sum+(ok?distance(i):0),0)));
+  const eligible=c.energy>0&&c.boost>0?(track.zones||K.map(k=>Math.abs(k)<.004)):new Uint8Array(n);
+  let plan;
+  const brakeUse=c.brakeUse/100;
+  const gears=new Uint8Array(n).fill(1);
+  const gear=i=>gears[i],speed=i=>v[i];
+  const remaining=i=>shiftTime(c,i,gear,speed,distance,n);
   for(let i=0;i<n;i++){
-    const holds=u=>{const z=forces(u,K[i],0,effects,i);return z.lateral>=0 && z.drive>=z.drag && power(c,u,eligible[i]?budget:0).force>=z.drag};
+    const holds=u=>{const z=forces(u,K[i],0,effects,i);return z.lateral>=0 && z.drive>=z.drag && power(c,u,eligible[i]?Infinity:0).force>=z.drag};
     if(holds(max)){v[i]=max;continue}
     let lo=0,hi=max;
     for(let b=0;b<16;b++){
@@ -215,19 +213,39 @@ function fixedLap(track,c,level,effects){
     }
     v[i]=lo;
   }
+  // Anchor the cyclic gearbox sweep at the tightest station. Moving the
+  // timing line must not create a spurious upshift at the start of a lap.
+  const origin=v.indexOf(Math.min(...v));
+  // Seed a flying lap in gear, including on a constant-speed loop.
+  gears[(origin+n-1)%n]=gearAt(c,v[(origin+n-1)%n]);
   function step(i,j,sign) {
     const a=v[i], b=v[j], ds=distance(sign>0?i:j);
-    if(b<=a)return 0;
-    const motor=power(c,a,eligible[i]?budget:0);
-    let low=0,high=(b*b-a*a)/(2*ds);
+    if(sign<0&&b<=a)return 0;
+    const prior=gears[(i+n-1)%n];
+    const motor=sign>0?power(c,a,0,gearAt(c,a,prior)):null;
+    if(sign>0)gears[i]=motor.gear;
+    const shift=sign>0&&plan?remaining(i):0;
+    const limit=plan?plan.limit[i]:(eligible[i]?Infinity:0);
+    const pickup=plan?plan.pickup[i]:1;
+    const ceiling=sign>0?Math.min(b,max*ratios[motor.gear-1]):b;
+    let low=0,high=(ceiling*ceiling-a*a)/(2*ds);
     const fits=x=>{
-      const z=sign>0 ? forces(a,K[i],x,effects,i) : forces(Math.sqrt(a*a+2*ds*x),K[j],-x,effects,j);
-      const available=sign>0?Math.min(z.drive,motor.force)-z.drag:z.brake+z.drag;
+      const end=Math.sqrt(Math.max(0,a*a+2*ds*x));
+      const z=sign>0 ? forces(a,K[i],x,effects,i) : forces(end,K[j],-x,effects,j);
+      // The reverse sweep owns tire feasibility on deceleration. Searching
+      // negative acceleration with a lateral constraint is not monotone.
+      if(sign>0&&x<0)return c.mass*x+z.drag<=capacity(c,motor,(a+end)/2,ds,shift,pickup,limit).force;
+      const available=sign>0?Math.min(z.drive,capacity(c,motor,(a+end)/2,ds,shift,pickup,limit).force)-z.drag:z.brake*brakeUse+z.drag;
       // A modest deceleration may still need propulsion to overcome drag.
       if(sign<0 && z.drag>c.mass*x && z.drive<z.drag-c.mass*x)return false;
       return z.lateral>=-1e-6 && available>=c.mass*x;
     };
-    if(fits(high))return 0;
+    if(fits(high)){
+      v[j]=ceiling;
+      return b-ceiling;
+    }
+    // A shift or partial throttle can leave less wheel force than drag.
+    if(sign>0&&(high<0||!fits(0)))low=-Math.min(a*a/(4*ds),100);
     high=Math.min(high,100);
     for(let p=0;p<14;p++){
       const mid=(low+high)/2;
@@ -237,12 +255,26 @@ function fixedLap(track,c,level,effects){
     return b-v[j];
   }
   function constrain(){
-    for(let pass=0;pass<10;pass++){
+    for(let pass=0;pass<40;pass++){
       let change=0;
-      for(let i=n-1;i>=0;i--)change=Math.max(change,step((i+1)%n,i,-1));
-      for(let i=0;i<n;i++) change=Math.max(change,step(i,(i+1)%n,1));
+      for(let j=n-1;j>=0;j--){
+        const i=(origin+j)%n;
+        change=Math.max(change,step((i+1)%n,i,-1));
+      }
+      const end=(origin+n-1)%n,last=gears[end];
+      for(let j=0;j<n;j++){
+        const i=(origin+j)%n;
+        change=Math.max(change,step(i,(i+1)%n,1));
+      }
+      if(last!==gears[end])continue;
       if(change<1e-6)break;
     }
+  }
+  if(policy)plan=policy;
+  else{
+    constrain();
+    const drag=v.map((a,i)=>forces(a,K[i],0,effects,i).drag);
+    plan=controls(c,v,distance,eligible,drag,gears);
   }
   constrain();
   if(level===4){
@@ -264,18 +296,27 @@ function fixedLap(track,c,level,effects){
     constrain();
   }
   const samples=[];
-  let energy=0,travel=0;
+  let energy=0,travel=0,fuel=0,braking=0,shifts=0;
   for(let i=0;i<n;i++){
     const a=v[i],b=v[(i+1)%n],dt=2*distance(i)/(a+b),ax=(b-a)/dt;
     time[i+1]=time[i]+dt;
     const z=forces(a,K[i],ax,effects,i,true);
-    const motor=power(c,a,eligible[i]?budget:0);
-    const use=Math.min(motor.dc,Math.max(0,((ax*c.mass+z.drag)*a/950-motor.ice)/.94));
-    samples.push({...z,s:i*ds,travel,offset:track.offset?.[i]??0,time:time[i],v:a,ax,gear:motor.gear,rpm:motor.rpm,dc:use,energy});
-    energy+=use/a*distance(i)/1000;
+    const motor=power(c,a,0,gears[i]),mean=(a+b)/2;
+    const shift=motor.gear-gears[(i+n-1)%n];
+    const cap=capacity(c,motor,mean,distance(i),remaining(i),plan.pickup[i],plan.limit[i]);
+    const force=ax*c.mass+z.drag;
+    const input=delivered(motor,cap,force,mean);
+    const brakeInput=Math.max(0,-force)/(z.brake||1);
+    samples.push({...z,s:i*ds,travel,offset:track.offset?.[i]??0,time:time[i],v:a,ax,
+      gear:motor.gear,rpm:motor.rpm,shift,...input,brakeInput,pickup:plan.pickup[i],
+      ersLimit:plan.limit[i],energy,fuel});
+    energy+=input.dc*dt/1000;
+    fuel+=input.fuelRate*dt;
+    if(force < -100)braking+=dt;
+    shifts+=Math.abs(shift);
     travel+=distance(i);
   }
-  return {samples,v,time,travel,offset:track.offset,seconds:time[n],energy,peak:Math.max(...v),min:Math.min(...v)};
+  return {samples,policy:plan,v,time,travel,fuel,braking,shifts,offset:track.offset,seconds:time[n],energy,peak:Math.max(...v),min:Math.min(...v)};
 }
 export function atTime(result,seconds) {
   const {time}=result;

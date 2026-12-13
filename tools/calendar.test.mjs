@@ -9,7 +9,7 @@ import {phase} from '../public/compare.mjs';
 const calendar=JSON.parse(readFileSync('public/data/calendar.json')),widths=readFileSync('public/data/Suzuka.csv','utf8');
 test('all 24 circuits are closed and use distinct links and known width provenance',()=>{
   assert.equal(new Set(calendar.map(t=>t.slug)).size,24);
-  assert.equal(calendar.filter(t=>t.profile||t.slug==='suzuka').length,12);
+  assert.equal(calendar.filter(t=>t.profile).length,12);
   for(const [index,event] of calendar.entries()){
     assert.deepEqual(event.xy[0],event.xy.at(-1));
     assert.equal(event.round,index+1);
