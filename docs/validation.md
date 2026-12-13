@@ -45,7 +45,7 @@ The [powertrain tests](../tools/powertrain.test.mjs) exercise the fuel limit, pa
 | 1,440 | 70.154 s | 42.70 km/h | 22.25° |
 | 2,880 | 70.568 s | 42.36 km/h | 22.31° |
 
-The screenshot's original 364 m location is now near 1,222 m from the estimated timing line, at about 46 km/h on the default mesh. The car slows further before the apex. The minimum three-point radius is 8.32 m. The [timing-line audit](timing-lines.md) explains where station zero falls on each map.
+The screenshot's original 364 m location is now near 1,222 m from the estimated timing line, at about 48 km/h with interpolated telemetry. The car slows further before the apex. The minimum three-point radius is 8.32 m. The [timing-line audit](timing-lines.md) explains where station zero falls on each map.
 
 Formula 1's [Monaco technical discussion](https://www.formula1.com/en/latest/article/f1-inbox-your-questions-on-hamilton-tyresand-leclercs-home-race-monaco-grand-2019.4zHk6V0eVvQ5g4yIl3KHk) gives roughly 21–22° of steer for a historical car, and its [circuit notes](https://www.formula1.com/en/latest/article/the-monaco-grand-prix-did-you-know-.kpkQTsX17sDHrv3KgBAdr) give roughly 50 km/h at Turn 6. These are historical context for a broad plausibility test. No speed target enters the solver. The [Mercedes team explanation](https://www.mercedesamgf1.com/news/how-to-approach-a-lap-of-monaco) also describes changing steering geometry for this corner.
 

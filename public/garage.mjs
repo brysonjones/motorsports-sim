@@ -381,7 +381,7 @@ export function garage(route,update,seek,store,calendar) {
     circuit:route.name,meters:route.length,stations:route.n,model:models[level],
     line:route.paths?'Optimized':'Centerline',solver:level===4?'Transient-4':'QSS-5',rules:'2027-C05 partial',seed,...study
   },null,2));
-  function tick(lap,z,interp){
+  function tick(lap,z,interp,seeked){
     if($('workbench').hidden)return;
     const x=lap*route.n,i=Math.min(Math.floor(x),route.n-1);
     const travel=result.samples[i].travel+(x-i)*((result.samples[i+1]?.travel??result.travel)-result.samples[i].travel);
@@ -392,7 +392,7 @@ export function garage(route,update,seek,store,calendar) {
     const query=k=>k==='pose'?{front,rear,average,gain,heave,braking:$('driveState').dataset.state==='brake',
       toeF:level>=2?config.toeF:0,toeR:level>=2?config.toeR:0,camberF:level>=2?config.camberF:0,camberR:level>=2?config.camberR:0}:interp(k);
     frame=[config,lap*route.length,query,travel];
-    if(system==='Engine'||performance.now()-last>30||telemetryKey===null||$('play').title!=='Pause'){
+    if(seeked||system==='Engine'||performance.now()-last>30||telemetryKey===null||$('play').title!=='Pause'){
       $('rideOut').textContent=level>=2?front.toFixed(1)+' / '+rear.toFixed(1)+' mm':'—';
       for(const [id,key] of [['pitchOut','pitch'],['rollOut','roll'],['steerOut','steer']])
         $(id).textContent=level>=(key==='steer'?1:2)?(interp(key)*180/Math.PI).toFixed(2)+'°':'—';

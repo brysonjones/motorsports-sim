@@ -195,7 +195,7 @@ function run(calendar) {
     $('lat').textContent=(interp('ay')/9.80665).toFixed(2)+' g';
     $('lon').textContent=(interp('ax')/9.80665).toFixed(2)+' g';
     $('gear').textContent=z.gear;
-    studio.tick(lap,z,interp);
+    studio.tick(lap,z,interp,previous===null);
     const time=Math.min(duration,elapsed);
     const max=duration?Math.round(duration*1000):meters;
     if(Number(slider.max)!==max){
