@@ -3,11 +3,12 @@ import {simulate,screen} from './physics.mjs';
 // Label, units, lower, upper, increment, first model, searchable.
 export const systems={
   Chassis:{
-    mass:['Running mass','kg',772,840,1,0],
+    mass:['Running mass','kg',776,840,1,0],
     front:['Front mass','%',44,46,.1,1,true],
     wheelbase:['Wheelbase','mm',3150,3400,10,1,true],
     cg:['CG height','mm',250,340,5,1],
-    track:['Track width','mm',1480,1600,10,2,true]
+    track:['Front track','mm',1480,1530,10,2,true],
+    rearTrack:['Rear track','mm',1400,1460,10,2,true]
   },
   Suspension:{
     springF:['Front wheel rate','N/mm',100,280,5,2,true],

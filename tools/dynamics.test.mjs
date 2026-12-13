@@ -32,7 +32,7 @@ test('vertical equilibrium, steady pitch transfer, lateral symmetry and settling
   const m=config.mass;
   near(fl+fr+rl+rr,m*9.80665+down,.01);
   near(fl+fr,m*9.80665*config.front/100+down*config.balance/100-m*ax*config.cg/config.wheelbase,.01);
-  near((fl-fr+rl-rr)*config.track/2000,m*ay*config.cg/1000,.01);
+  near(((fl-fr)*config.track+(rl-rr)*config.rearTrack)/2000,m*ay*config.cg/1000,.01);
   // Rear aero loading can compress the softer rear even when braking.
   assert.ok(car.roll>0 && car.pitch<coast.pitch && car.heave>0);
   assert.ok(braking.pitch<0);
@@ -47,7 +47,7 @@ test('heave, wheel loads and tire use stay bounded at the integration step and h
   const delta=Math.max(...a.front.map((v,i)=>Math.abs(v-b.front[i])));
   assert.ok(delta<.01,String(delta));
   assert.equal(models.length,5);
-  assert.equal(tunable(4).length,26);
+  assert.equal(tunable(4).length,27);
   assert.ok(tunable(4).includes('damperF') && !tunable(3).includes('damperF'));
   assert.equal(vehicle(config,3).cl,vehicle(config,4).cl);
   const r=simulate({...t,paths},config,4);

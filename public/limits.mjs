@@ -1,13 +1,14 @@
-import {power,gearAt,capacity,delivered,shiftTime} from './powertrain.mjs';
+import {screen,fuelLoad,steerAt,frontNmBar,rearNmBar,rollingRadius} from './design.mjs';
+import {fallRate,rampApplies,power,gearAt,capacity,delivered,shiftTime} from './powertrain.mjs';
 // Equivalent single-track road-wheel angle, not steering wheel rotation.
 // Illustrative high-lock package and actuator envelope, shared across circuits.
 export const lockDegrees=23,rateDegrees=90;
 export function checkLap(lap,c){
-  const errors=new Set(),samples=lap.samples;
+  const errors=new Set(screen(c)),samples=lap.samples;
   const deg=180/Math.PI,L=c.wheelbase/1000;
   const geometric=z=>Math.atan(L*z.ay/(z.v*z.v));
   let fuel=0,energy=0,allocated=0;
-  let lock=0,rate=0,clearance=Infinity,peakMismatch=0,sumSquared=0;
+  let peakBar=0,wheelLock=0,peakTaper=0,peakTorque=0,lock=0,rate=0,clearance=Infinity,peakMismatch=0,sumSquared=0;
   const transient=lap.peakDemand!==undefined;
   let mapPeak=0,mapSquared=0;
   const gearAtIndex=i=>samples[i].gear,speed=i=>samples[i].v;
@@ -19,7 +20,25 @@ export function checkLap(lap,c){
     const angle=geometric(z);
     lock=Math.max(lock,Math.abs(angle)*deg,Math.abs(z.steer)*deg);
     rate=Math.max(rate,Math.abs(geometric(next)-angle)*deg/dt,Math.abs(next.steer-z.steer)*deg/dt);
+    for(const side of [-1,1]){
+      wheelLock=Math.max(wheelLock,Math.abs(steerAt(c,z.steer,side)*deg+side*c.toeF));
+    }
     const force=z.drag+c.mass*z.ax;
+    peakBar=Math.max(peakBar,z.frontBar,z.rearBar);
+    if(!(peakBar<=150.0001&&Math.min(z.frontBar,z.rearBar)>=0))errors.add('Brake pressure');
+    if(lap.hydraulics){
+      const torque=Math.max(0,-force)*rollingRadius/2;
+      if(!(Math.abs(z.frontBar*frontNmBar-torque*c.bias/100)<.001&&
+        Math.abs(z.rearBar*rearNmBar-torque*(1-c.bias/100))<.001))errors.add('Brake torque');
+    }
+    if(z.dc>100+1e-6&&rampApplies(z.v,next.drag+c.mass*next.ax,next.shift)){
+      peakTaper=Math.max(peakTaper,(z.dc-next.dc)/dt);
+      if(z.dc-next.dc>fallRate*dt+1e-6)errors.add('ERS ramp');
+    }
+    const flow=z.fuelRate*43000*3.6;
+    if(!(flow>=0&&flow<=Math.min(3150,168+.284*z.rpm,869+9.78*z.iceKW)+1e-5))errors.add('Fuel flow');
+    peakTorque=Math.max(peakTorque,z.dc*.97*30000/(Math.PI*z.rpm));
+    if(!(peakTorque<=500&&z.dc<=300&&Math.abs(z.energy-energy)<1e-6))errors.add('ERS envelope');
     if(!(dt>0&&z.v>0&&Number.isFinite(force+z.v+z.ay+z.steer)))errors.add('Invalid motion');
     if(!(z.lateral>=-.001&&force<=z.drive+.001&&-force<=z.brake+.001))errors.add('Force envelope');
     if(!(Math.min(z.fl,z.fr,z.rl,z.rr)>=-1e-6))errors.add('Wheel load');
@@ -60,6 +79,8 @@ export function checkLap(lap,c){
     fuel+=z.fuelRate*dt;
   }
   if(!(Math.abs(lap.fuel-fuel)<1e-6&&Math.abs(lap.energy-energy)<1e-6&&allocated<=c.energy+1e-6&&lap.seconds>0&&Number.isFinite(lap.seconds)&&lap.energy>=0&&lap.energy<=c.energy+1e-6))errors.add('Time or energy');
+  if(!(fuel<=fuelLoad))errors.add('Fuel load');
+  if(!(wheelLock<=30))errors.add('Wheel angle');
   if(!(lock<=lockDegrees))errors.add('Steering lock');
   if(!(rate<=rateDegrees))errors.add('Steering rate');
   if(lap.peakDemand!==undefined&&!(lap.peakDemand<=100))errors.add('Tire grip');
@@ -68,7 +89,7 @@ export function checkLap(lap,c){
   if(transient&&!(rms<=.01&&peakMismatch<=.10))errors.add('Tire force tracking');
   const mapRms=Math.sqrt(mapSquared/samples.length);
   if(mapped&&transient&&!(mapPeak<=5&&mapRms<=.5))errors.add('Aero convergence');
-  lap.checks={lock,rate,errors:[...errors]};
+  lap.checks={lock,rate,peakBar,wheelLock,peakTaper,peakTorque,errors:[...errors]};
   if(mapped&&transient)Object.assign(lap.checks,{mapPeak,mapRms});
   if(transient)Object.assign(lap.checks,{clearance,rms,peakMismatch});
   lap.valid=!errors.size;

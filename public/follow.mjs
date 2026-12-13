@@ -1,3 +1,4 @@
+import {steerAt,rimWidths} from './design.mjs';
 import {finishFor} from './track-art.mjs';
 import {sample} from './lines.mjs';
 
@@ -31,25 +32,26 @@ function car(ctx,c,accent,steer){
   function rect(fill,x,y,w,h){
     ctx.fillStyle=fill;ctx.fillRect(x,y,w,h);
   }
-  const tire='#0d1826',paint='#1352ae',light='#fff8ea',f=c.wheelbase/2000,t=c.track/2000;
+  const tire='#0d1826',paint='#1352ae',light='#fff8ea',f=c.wheelbase/2000;
   ctx.save();
   ctx.shadowColor='#0e142155';ctx.shadowBlur=5;ctx.shadowOffsetY=3;
   rect(tire,-.70,-1,1.4,2.37);
   for(const side of [-1,1]){
     for(const y of [-f,f]){
+      const t=(y<0?c.track:c.rearTrack)/2000;
       rect(tire,Math.min(0,t*side),y-.145,t,.075);
       rect(tire,Math.min(0,t*side),y+.11,t,.075);
-      const w=y<0?.29:.36;
+      const w=rimWidths[y<0?0:1]/1000;
       ctx.save();ctx.translate(t*side,y);
-      if(y<0)ctx.rotate(steer);
+      if(y<0)ctx.rotate(steerAt(c,steer,side));
       rect(tire,-w/2,-.355,w,.71);
       rect('#3b4653',-w/2+.04,-.3,.04,.6);
       ctx.restore();
     }
   }
   ctx.shadowColor='transparent';
-  rect(paint,-.92,-f-.87,1.84,.36);
-  rect(accent,-.92,-f-.88,1.84,.105);
+  rect(paint,-.67,-f-1.09,1.34,.42);
+  rect(accent,-.67,-f-1.1,1.34,.105);
   ctx.beginPath();ctx.moveTo(-.09,-f-.78);
   for(const [x,y] of [[-.32,-.76],[-.7,-.55],[-.67,.47],[-.29,1.6],[.29,1.6],[.67,.47],[.7,-.55],[.32,-.76],[.09,-f-.78]])ctx.lineTo(x,y);
   ctx.closePath();ctx.fillStyle=paint;ctx.fill();ctx.strokeStyle=light;ctx.lineWidth=.045;ctx.stroke();
@@ -58,7 +60,7 @@ function car(ctx,c,accent,steer){
   ctx.beginPath();ctx.ellipse(0,-.24,.225,.399,0,0,Math.PI*2);ctx.fillStyle=tire;ctx.fill();
   ctx.beginPath();ctx.arc(0,-.16,.147,0,Math.PI*2);ctx.fillStyle=accent;ctx.fill();
   rect(accent,-.087,.26,.174,1.08);
-  rect(tire,-.55,f+.02,1.10,.35);rect(accent,-.53,f+.04,1.06,.19);
+  rect(tire,-.55,f+.18,1.10,.44);rect(accent,-.53,f+.46,1.06,.15);
   ctx.restore();
 }
 

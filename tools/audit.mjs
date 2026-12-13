@@ -23,6 +23,17 @@ export function audit(t,r,c,level){
     require(Math.abs(z.travel-distance)<1e-5,'station distance');
     require(z.v*3.6<=c.gearing+1e-6&&z.gear>=1&&z.gear<=8,'gearing');
     const force=m*z.ax+z.drag;
+    if(level){
+      const torque=Math.max(0,-force)*.357/2;
+      const front=z.frontBar*1e5*6*Math.PI*.018**2*.46*.14;
+      const rear=z.rearBar*1e5*6*Math.PI*.0165**2*.46*.12;
+      require(Math.max(z.frontBar,z.rearBar)<=150.0001&&Math.abs(front-torque*c.bias/100)<.001&&
+        Math.abs(rear-torque*(1-c.bias/100))<.001,'hydraulic circuits');
+    }
+    if(z.dc>100.000001&&z.v*3.6>=210&&next.gear===z.gear&&m*next.ax+next.drag>=0){
+      require(z.dc-next.dc<=50*dt+1e-6,'high-speed ERS reduction');
+    }
+    require(z.dc*.97*30000<=500*Math.PI*z.rpm+1e-6,'electric torque');
     const fuelKW=Math.min(3150,168+.284*z.rpm)/3.6;
     const rpm=3.6*z.v*12500/(c.gearing*[.32,.41,.51,.61,.715,.815,.91,1][z.gear-1]);
     require(Math.abs(rpm-z.rpm)<1e-5&&Math.max(1,next.v/z.v)*rpm<=12500.001,'rpm');
@@ -54,10 +65,10 @@ export function audit(t,r,c,level){
       require(load>=0&&Math.hypot(z[id+'Fx']/1.06,z[id+'Fy'])<=cap+.001,'combined tire force');
     }
     require(r.offset[i]>=1.55-t.left[i]-1e-6&&r.offset[i]<=t.right[i]-1.55+1e-6,'center clearance');
-    // Project a 5.2 x 2 m rectangle onto nearby reference segments. Only
+    // Project the nose, wheel and rear-light envelope onto nearby reference segments. Only
     // search locally so crossing the bridge cannot change the active branch.
     const ux=(ax+bx)/chord,uy=(ay+by)/chord;
-    for(const h of [-2.6,0,2.6])for(const side of [-1,1]){
+    for(const h of [-c.wheelbase/2000-1.18,0,c.wheelbase/2000+.77])for(const side of [-1,1]){
       const px=x[i]+h*ux-side*uy,py=y[i]+h*uy+side*ux;
       let near=Infinity,margin=-Infinity;
       const radius=Math.ceil(6/t.ds)+1;

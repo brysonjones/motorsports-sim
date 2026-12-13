@@ -20,7 +20,7 @@ export function bookFor(slug){
   const key='motorsports-2027-v1';
   let saved;
   try{saved=JSON.parse(sessionStorage.getItem(key))}catch{}
-  const book={base:{...defaults},tunes:saved?.tunes||{},study:saved?.study?.version===3?saved.study:null,weights:saved?.weights||{},checked:saved?.checked};
+  const book={base:{...defaults},tunes:saved?.tunes||{},study:saved?.study?.version===4?saved.study:null,weights:saved?.weights||{},checked:saved?.checked};
   // Existing tabs retain their manually unchecked variables. Newly added
   // controls start enabled just as they do in a fresh tab.
   if(book.checked)book.checked=[...new Set([...book.checked,...tunable(4).filter(k=>!(k in (saved.base||{})))])];
@@ -94,5 +94,5 @@ export function seasonStudy({calendar,base,level,fast,keys},progress=()=>{}){
     rows.push(row);
     progress({row,before,after,completed:rows.length});
   }
-  return {version:3,rows,before,after,base,level,fast,keys:unlocked,valid};
+  return {version:4,rows,before,after,base,level,fast,keys:unlocked,valid};
 }

@@ -1,5 +1,6 @@
-import {capacity,controls,delivered,gearAt,power,ratios,shiftTime} from './powertrain.mjs';
+import {capacity,controls,delivered,gearAt,power,ratios,shiftTime,taper} from './powertrain.mjs';
 export {power} from './powertrain.mjs';
+import {hydraulicLimit,frontNmBar,rearNmBar,rollingRadius} from './design.mjs';
 import {aeroMap} from './aero.mjs';
 import {checkLap} from './limits.mjs';
 import {transient} from './dynamics.mjs';
@@ -10,7 +11,7 @@ export const defaults=Object.freeze({
   damperF:5.6,damperR:5.1,rebound:1.35,unsprung:26,bump:32,
   radial:310,cornering:50,longitudinal:68,relax:.55,
   rideF:65,rideR:75,toeF:-.08,toeR:.12,camberF:-3,camberR:-1.8,
-  mass:784, front:45, wheelbase:3340, cg:295, track:1580,
+  mass:784, front:45, wheelbase:3340, cg:295, track:1530, rearTrack:1460,
   springF:185, springR:155, barF:60, barR:35,
   grip:1.84, sensitivity:.12, bias:58,
   efficiency:49, boost:270, energy:4, gearing:355, torquePeak:8550, shiftMs:30,
@@ -18,15 +19,7 @@ export const defaults=Object.freeze({
   wing:18, balance:43, floor:3.4, drag:.82,
   mapped:0,wingEfficiency:1,floorShift:0,yawLoss:4,cooling:.03
 });
-export const minimum=726+46; // Placeholder nominal tire set, docs/engine.md
-export function screen(c) {
-  const issues=[];
-  if(c.mass<minimum) issues.push('Minimum mass');
-  if(c.mass*c.front/100<minimum*.44 || c.mass*(1-c.front/100)<minimum*.54) issues.push('Axle mass');
-  if(c.wheelbase>3400) issues.push('Wheelbase');
-  if(c.energy>4.5 || c.boost>300) issues.push('ERS envelope');
-  return issues;
-}
+export {screen,minimum} from './design.mjs';
 const g=9.80665, tau=Math.PI*2;
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 
@@ -93,8 +86,8 @@ export function road(points,length=5807,n=720,origin=0) {
 }
 
 export function vehicle(c,level) {
-  const m=c.mass,f=c.front/100,h=(c.cg+(level>=2?(c.rideF+c.rideR-140)/2:0))/1000,t=c.track/1000,L=c.wheelbase/1000;
-  const kf=500*c.springF*t*t+c.barF*1000, kr=500*c.springR*t*t+c.barR*1000;
+  const m=c.mass,f=c.front/100,h=(c.cg+(level>=2?(c.rideF+c.rideR-140)/2:0))/1000,t=c.track/1000,tr=c.rearTrack/1000,L=c.wheelbase/1000;
+  const kf=500*c.springF*t*t+c.barF*1000, kr=500*c.springR*tr*tr+c.barR*1000;
   const rollAxis=.045*f+.075*(1-f);
   // Effective force areas. Illustrative drag polar, no active wing state.
   const cl=level>=3?c.floor*(1-.00045*(c.rideF-65)**2-.00025*(c.rideR-75)**2)+.105*c.wing:0;
@@ -108,7 +101,7 @@ export function vehicle(c,level) {
   const cd=c.drag+(level>=3?.00092*c.wing**2:0);
   const aeroF=c.balance/100;
   const map=level>=3&&c.mapped?aeroMap(c):null;
-  const mu=c.grip, exp=c.sensitivity;
+  const mu=c.grip, exp=c.sensitivity,hydraulic=hydraulicLimit(c.bias/100);
   const cap=z=>mu*z*Math.pow(Math.max(z,200)/2000,-exp);
   function forces(v,k,ax=0,effects,i,record=false) {
     const q=.5*1.2*v*v,ay=v*v*k,fy=m*ay;
@@ -120,7 +113,7 @@ export function vehicle(c,level) {
     const downF=down*(air?.balance??aeroF);
     const F=m*g*f+downF-shift,R=m*g+down-F;
     const df=level>=2?clamp((fy*f*.045+elastic*kf/(kf+kr))/t,-F/2,F/2):0;
-    const dr=level>=2?clamp((fy*(1-f)*.075+elastic*kr/(kf+kr))/t,-R/2,R/2):0;
+    const dr=level>=2?clamp((fy*(1-f)*.075+elastic*kr/(kf+kr))/tr,-R/2,R/2):0;
     const fl=F/2+df,fr=F/2-df,rl=R/2+dr,rr=R/2-dr;
     const transfer=level>=2?Math.min(1,Math.abs(ay)/40)-.45:0;
     const frontScale=level>=2?front[0]+front[1]*transfer:1;
@@ -131,7 +124,7 @@ export function vehicle(c,level) {
     const lateral=Math.min(cf-Math.abs(yf),cr-Math.abs(yr));
     const xf=1.06*Math.sqrt(Math.max(0,cf*cf-yf*yf));
     const xr=1.06*Math.sqrt(Math.max(0,cr*cr-yr*yr));
-    const brake=level?Math.min(xf/(c.bias/100),xr/(1-c.bias/100)):xf+xr;
+    const brake=level?Math.min(hydraulic,xf/(c.bias/100),xr/(1-c.bias/100)):xf+xr;
     const drive=level?xr:xf+xr;
     const steer=level?Math.atan(k*L)+yf/(22*F)-yr/(24*R):0;
     const z={fl,fr,rl,rr,frontScale,rearScale,ay,steer,roll:elastic/(kf+kr),pitch:level>=2?shift*(1/c.springF+1/c.springR)/2000/L:0,
@@ -270,7 +263,7 @@ function fixedLap(track,c,level,effects,policy){
       if(change<1e-6)break;
     }
   }
-  if(policy)plan=policy;
+  if(policy)plan={...policy,limit:policy.limit.slice()};
   else{
     constrain();
     const drag=v.map((a,i)=>forces(a,K[i],0,effects,i).drag);
@@ -295,6 +288,25 @@ function fixedLap(track,c,level,effects,policy){
     }
     constrain();
   }
+  // Recheck actual delivered DC, including grip-limited partial demand.
+  // Each pass can only reduce speed and the energy allowance. Re-solve
+  // the cyclic gear, brake and acceleration schedule after every change.
+  if(c.boost>100&&c.energy>0){
+    const dc=new Float64Array(n),wheelForce=new Float64Array(n);
+    for(let pass=0;pass<8;pass++){
+      for(let i=0;i<n;i++){
+        const a=v[i],b=v[(i+1)%n],mean=(a+b)/2,ds=distance(i),ax=(b-a)*mean/ds;
+        const force=c.mass*ax+forces(a,K[i],ax,effects,i).drag;
+        wheelForce[i]=force;
+        if(!plan.limit[i]||force<=0){dc[i]=0;continue}
+        const motor=power(c,a,0,gears[i]);
+        const cap=capacity(c,motor,mean,ds,remaining(i),plan.pickup[i],plan.limit[i]);
+        dc[i]=delivered(motor,cap,force,mean).dc;
+      }
+      if(!taper(plan.limit,v,dc,wheelForce,gears,distance))break;
+      constrain();
+    }
+  }
   const samples=[];
   let energy=0,travel=0,fuel=0,braking=0,shifts=0;
   for(let i=0;i<n;i++){
@@ -307,7 +319,9 @@ function fixedLap(track,c,level,effects,policy){
     const force=ax*c.mass+z.drag;
     const input=delivered(motor,cap,force,mean);
     const brakeInput=Math.max(0,-force)/(z.brake||1);
-    samples.push({...z,s:i*ds,travel,offset:track.offset?.[i]??0,time:time[i],v:a,ax,
+    const perWheel=level?Math.max(0,-force)*rollingRadius/2:0;
+    const frontBar=perWheel*(c.bias/100)/frontNmBar,rearBar=perWheel*(1-c.bias/100)/rearNmBar;
+    samples.push({...z,frontBar,rearBar,s:i*ds,travel,offset:track.offset?.[i]??0,time:time[i],v:a,ax,
       gear:motor.gear,rpm:motor.rpm,shift,...input,brakeInput,pickup:plan.pickup[i],
       ersLimit:plan.limit[i],energy,fuel});
     energy+=input.dc*dt/1000;
@@ -316,7 +330,7 @@ function fixedLap(track,c,level,effects,policy){
     shifts+=Math.abs(shift);
     travel+=distance(i);
   }
-  return {samples,policy:plan,v,time,travel,fuel,braking,shifts,offset:track.offset,seconds:time[n],energy,peak:Math.max(...v),min:Math.min(...v)};
+  return {samples,hydraulics:level>0,policy:plan,v,time,travel,fuel,braking,shifts,offset:track.offset,seconds:time[n],energy,peak:Math.max(...v),min:Math.min(...v)};
 }
 export function atTime(result,seconds) {
   const {time}=result;

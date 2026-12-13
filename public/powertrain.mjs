@@ -17,9 +17,10 @@ export function engine(c,rpm){
   const ice=Math.min(torque*rpm*Math.PI/30000,efficiency*fuelCap);
   return {ice,efficiency,fuelCap};
 }
+const torqueLimit=rpm=>500*Math.PI*rpm/(30000*.97);
 export function power(c,v,limit,gear=gearAt(c,v)){
   const rpm=v*3.6*redline/(ratios[gear-1]*c.gearing);
-  const map=engine(c,rpm),dc=v>0&&c.energy>0?Math.min(c.boost,limit*v):0;
+  const map=engine(c,rpm),dc=v>0&&c.energy>0?Math.min(c.boost,limit*v,torqueLimit(rpm)):0;
   return {...map,gear,rpm,dc,force:v>0?(map.ice+dc*.94)*950/v:0};
 }
 // Carry a cut across mesh boundaries, including station zero on a flying lap.
@@ -38,7 +39,7 @@ export function shiftTime(c,i,gear,speed,distance,n){
 export function capacity(c,motor,mean,ds,remaining,pickup,allocation){
   const cut=Math.min(1,remaining*mean/ds)*.6;
   const ice=motor.ice*(1-cut);
-  const dc=Math.min(c.boost,allocation*mean);
+  const dc=Math.min(c.boost,allocation*mean,torqueLimit(motor.rpm));
   return {cut,ice,dc,force:pickup*(ice+.94*dc)*950/mean};
 }
 export function delivered(motor,cap,force,mean){
@@ -92,4 +93,32 @@ export function controls(c,v,distance,eligible,drag,gears){
     }
   }
   return {limit,pickup};
+}
+
+// A conservative 50 kW/s fall-rate envelope above 100 kW. Do not assume
+// event-specific exemptions. Negative driver demand and shifts can interrupt it.
+export const fallRate=50;
+export function rampApplies(speed,nextForce,nextShift){
+  return speed*3.6>=210 && nextForce>=0 && !nextShift;
+}
+// Work backwards around the lap so that an approaching lift or deployment
+// boundary also limits the preceding cells. This reduces the solver's kJ/m
+// allowance, never rewrites the reported output after the fact.
+export function taper(limit,v,dc,force,gears,distance){
+  const n=v.length;
+  let changed=false,allowed=dc[0];
+  for(let k=2*n-1;k>=0;k--){
+    const i=k%n,j=(i+1)%n,mean=(v[i]+v[j])/2;
+    if(rampApplies(v[i],force[j],gears[i]!==gears[j])){
+      const dt=distance(i)/mean;
+      // Target 47 kW/s to leave room for the finite speed solve. Audit at 50.
+      const ceiling=Math.max(100,allowed+(fallRate-3)*dt);
+      if(dc[i]>Math.max(100,allowed+(fallRate-.5)*dt)+1e-7){
+        limit[i]=Math.min(limit[i],ceiling/mean);
+        changed=true;
+      }
+      allowed=Math.min(dc[i],limit[i]*mean);
+    }else allowed=dc[i];
+  }
+  return changed;
 }

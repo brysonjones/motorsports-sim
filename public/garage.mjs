@@ -266,9 +266,13 @@ export function garage(route,update,seek,store,calendar) {
     const checks=r.checks;
     $('lapChecks').firstElementChild.textContent=r.valid?'Lap checks · Within modeled limits':'Excluded · '+checks.errors.join(', ');
     const report=[
+      'Qualifying model only · FIA inspection still required',
+      'ERS reduction '+checks.peakTaper.toFixed(1)+' / 50 kW/s above 100 kW where applicable',
+      'Peak front wheel '+checks.wheelLock.toFixed(1)+'°',
       'Peak steering '+checks.lock.toFixed(1)+'° / '+lockDegrees+'°',
       'Steering rate '+checks.rate.toFixed(1)+'°/s / '+rateDegrees+'°/s'
     ];
+    if(l>0)report.push('Peak brake pressure '+checks.peakBar.toFixed(1)+' / 150 bar');
     if(l===4)report.push('Peak tire demand '+r.peakDemand.toFixed(1)+'%',
       'Minimum axle ride height '+checks.clearance.toFixed(1)+' mm',
       'Tire force mismatch '+(100*checks.rms).toFixed(2)+'% RMS · '+(100*checks.peakMismatch).toFixed(2)+'% peak');
@@ -375,7 +379,7 @@ export function garage(route,update,seek,store,calendar) {
   $('apply').onclick=()=>{const winner=study.best;clear();store.store(winner,design);update(winner)};
   $('download').onclick=()=>save(route.slug+'-study.json',JSON.stringify({
     circuit:route.name,meters:route.length,stations:route.n,model:models[level],
-    line:route.paths?'Optimized':'Centerline',solver:level===4?'Transient-3':'QSS-4',rules:'2027-C05 partial',seed,...study
+    line:route.paths?'Optimized':'Centerline',solver:level===4?'Transient-4':'QSS-5',rules:'2027-C05 partial',seed,...study
   },null,2));
   function tick(lap,z,interp){
     if($('workbench').hidden)return;

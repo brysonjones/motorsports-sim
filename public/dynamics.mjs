@@ -4,16 +4,21 @@ import {aeroMap} from './aero.mjs';
 const g=9.80665;
 export const corners=['fl','fr','rl','rr'];
 const limit=(x,a,b)=>Math.min(b,Math.max(a,x));
+// Passive damper at a 1:1 motion ratio. At fixed nonzero velocity the
+// magnitude increases strictly with compression. Gain stays in (0.8,1.2).
+export function damping(rate,velocity,compression,rebound){
+  return rate*velocity*(velocity>0?1:rebound)*(1+.2*compression/Math.hypot(.04,compression));
+}
 export function suspension(c){
-  const f=c.front/100, L=c.wheelbase/1000, h=(c.cg+(c.rideF+c.rideR-140)/2)/1000, t=c.track/1000;
+  const f=c.front/100, L=c.wheelbase/1000, h=(c.cg+(c.rideF+c.rideR-140)/2)/1000, t=c.track/1000,tr=c.rearTrack/1000;
   const unsprung=c.unsprung, sprung=c.mass-4*unsprung;
   const Iroll=sprung*.56**2, Ipitch=sprung*1.32**2;
-  const x=[-L*(1-f),-L*(1-f),L*f,L*f], y=[t/2,-t/2,t/2,-t/2];
+  const x=[-L*(1-f),-L*(1-f),L*f,L*f], y=[t/2,-t/2,tr/2,-tr/2];
   const pre=x.map((_,j)=>c.mass*g*(j<2?f:1-f)/2);
   const rate=x.map((_,j)=>(j<2?c.springF:c.springR)*1000);
   const damp=x.map((_,j)=>(j<2?c.damperF:c.damperR)*1000);
-  const arb=x.map((_,j)=>(j<2?c.barF:c.barR)*1000/(t*t));
-  const geo=y.map((v,j)=>Math.sign(v)*(j<2?.045*f:.075*(1-f))/t);
+  const arb=x.map((_,j)=>(j<2?c.barF:c.barR)*1000/(j<2?t*t:tr*tr));
+  const geo=y.map((v,j)=>Math.sign(v)*(j<2?.045*f:.075*(1-f))/(j<2?t:tr));
   const kt=c.radial*1000, stop=c.bump/1000;
   const four=()=>new Float64Array(4);
   const wheel=four(),speed=four(),travel=four(),velocity=four(),load=four(),acc=four();
@@ -28,7 +33,7 @@ export function suspension(c){
     for(let j=0;j<4;j++){
       const compression=travel[j];
       const bump=Math.max(0,compression-stop);
-      const damper=damp[j]*velocity[j]*(velocity[j]>0?1:c.rebound);
+      const damper=damping(damp[j],velocity[j],compression,c.rebound);
       const elastic=rate[j]*compression+arb[j]*(compression-travel[j^1])+1.1e7*bump*bump;
       const reaction=elastic+damper;
       // Unilateral contact. Tire spring/damping forces cannot pull the road up.

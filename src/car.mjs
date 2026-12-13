@@ -1,3 +1,4 @@
+import {steerAt,rimWidths} from '../public/design.mjs';
 import {ribbon} from './ribbon.mjs';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -52,22 +53,24 @@ function foil(g,m,x,y,chord,angle,stations){
     for(let i=0;i<n;i++){
       const a=tau*i/n,u=.5-.5*Math.cos(a);
       const dx=(u-.5)*chord*scale;
-      const dy=(.084*Math.sin(a)*(1-.65*u)-.18*u*(1-u))*chord;
+      const dy=(.036*Math.sin(a)*(1-.65*u)-.055*u*(1-u))*chord;
       xyz.push(sweep+dx*Math.cos(angle)-dy*Math.sin(angle),
         rise+dx*Math.sin(angle)+dy*Math.cos(angle),z);
       const p=j*n+i,q=j*n+(i+1)%n;
       if(j)ix.push(p-n,p,q,q,q-n,p-n);
     }
   });
+  const last=(span.length-1)*n;
+  for(let i=1;i<n-1;i++)ix.push(0,i+1,i,last,last+i,last+i+1);
   const geo=new T.BufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
   geo.setIndex(ix);geo.computeVertexNormals();
-  mesh(g,geo,m,x,y);
+  return mesh(g,geo,m,x,y);
 }
 function plate(g,m,x,z,outline){
   const shape=new T.Shape(outline.map(([u,v])=>new T.Vector2(u,v)));
   const geo=new T.ExtrudeGeometry(shape,{depth:.012,bevelThickness:.004,bevelSize:.004,bevelSegments:2});
-  mesh(g,geo,m,x,0,z-.006);
+  return mesh(g,geo,m,x,0,z-.006);
 }
 // Batch rigid parts of each assembly. Wheel spindles and sprung mass move independently.
 function batch(g){
@@ -119,9 +122,49 @@ function rubber(g,m,w){
   }
   batch(g);
 }
+// Unbatched inspection geometry. Local X is longitudinal, Y is height,
+// Z is lateral. All dimensions are metres relative to the axle planes.
+export function bodywork(body,c,m){
+  const F=-c.wheelbase/2000,R=-F;
+  const front=[[0,0,0,1],[.1,.012,.004,1],[.4,.103,.035,1],[.665,.178,.055,1]];
+  const rear=[[0,0,0,1],[.15,0,0,1],[.555,0,0,1]];
+  const incidence=c.wing*Math.PI/180;
+  // Locate each flap about its leading edge to keep its gap as it rotates.
+  for(const [name,axle,span,profiles] of [
+    ['front',F,front,[[-1.175,.103,.174,.072],[-1.01,.129,.128,.107],[-.891,.157,.114,.12+incidence*.24]]],
+    ['rear',R,rear,[[.185,.797,.181,.035],[.376,.804,.103,.083],[.489,.813,.112,incidence]]]
+  ]){
+    profiles.forEach(([x,h,chord,a],j)=>{
+      foil(body,[m.blue,m.carbon,m.orange][j],axle+x+chord/2*Math.cos(a),
+        h+chord/2*Math.sin(a),chord,a,span).name=name+' profile';
+    });
+  }
+  for(const s of [-1,1]){
+    const fp=(mat,y,outline)=>{plate(body,mat,F,y*s,outline).name='front plate'};
+    const rp=(mat,y,outline)=>{plate(body,mat,R,y*s,outline).name='rear plate'};
+    fp(m.blue,.663,[[-1.016,.103],[-1.009,.186],[-.942,.237],[-.789,.295],[-.565,.285],[-.515,.112]]);
+    fp(m.orange,.668,[[-1.009,.187],[-.942,.242],[-.789,.302],[-.565,.29],[-.583,.27],[-.787,.279],[-.936,.223]]);
+    fp(m.carbon,.66,[[-1.016,.094],[-1.016,.111],[-.515,.12],[-.52,.099]]);
+    rp(m.blue,.555,[[.171,.693],[.174,.811],[.224,.865],[.636,.865],[.636,.716],[.388,.665],[.263,.665]]);
+    rp(m.orange,.559,[[.179,.814],[.224,.867],[.636,.867],[.636,.848],[.228,.849]]);
+    for(let i=0;i<3;i++)box(body,m.white,R+.34+i*.049,.772,.566*s,.027,.079,.004,-.4).name='rear plate';
+    rail(body,m.carbon,[[R+.082,.32,s*.083],[R+.156,.513,s*.083],[R+.242,.704,s*.083],[R+.252,.798,s*.083]],.016);
+    tube(body,m.carbon,[F-.825,.213,.059*s],[F-.93,.139,.094*s],.018);
+    box(body,m.light,R+.637,.784,.555*s,.006,.115,.015).name='wing light';
+    box(body,m.light,-.581,.692,.687*s,.045,.016,.022).name='mirror light';
+  }
+  // Final drive centered on XR. Open, 2 mm wall tailpipe with a 100 mm bore.
+  const wall=new T.LatheGeometry([[.05,-.03],[.052,-.03],[.052,.395],[.05,.395],[.05,-.03]]
+    .map(([r,x])=>new T.Vector2(r,x)),48);
+  const pipe=mesh(body,wall,m.metal,R,.457,0);
+  pipe.rotation.z=-Math.PI/2;pipe.name='exhaust';
+  box(body,m.carbon,R+.31,.383,0,.026,.055,.046);
+  loft(body,m.carbon,[[R+.19,.25,.364,.104],[R+.54,.244,.37,.082],[R+.75,.25,.367,.072]],.26);
+  box(body,m.light,R+.756,.30,0,.012,.065,.12).name='central light';
+}
 function build(scene,c,m,shadow){
   const root=group(scene),body=group(root),wheels=[];
-  const F=-c.wheelbase/2000,R=-F,t=c.track/2000;
+  const F=-c.wheelbase/2000,R=-F;
   // Flat floor, diffuser and monocoque
   loft(body,m.carbon,[[F+.4,.064,.09,.32],[-.92,.054,.095,.74],[.73,.054,.095,.77],[1.18,.06,.14,.58],[R+.27,.21,.245,.48]],.22);
   loft(body,m.blue,[[F-.88,.17,.24,.067],[F-.75,.168,.27,.102],[F-.32,.23,.355,.125],
@@ -146,8 +189,7 @@ function build(scene,c,m,shadow){
   tube(body,m.white,[.06,.856,0],[.06,.968,0],.007);
   loft(body,m.orange,[[.31,.924,.986,.009],[.53,.82,.967,.009],[1.04,.628,.826,.009],
     [1.34,.534,.746,.009],[1.49,.468,.49,.009]],.26);
-  tube(body,m.metal,[R-.02,.441,0],[R+.29,.476,0],.057);
-  tube(body,m.dark,[R+.29,.476,0],[R+.3,.477,0],.05);
+  bodywork(body,c,m);
   for(const s of [-1,1]){
     // Sculpted sidepods, inlet shadows, mirrors and floor edges
     loft(body,m.blue,[[-.69,.34,.498,.161,.498*s],[-.575,.306,.534,.213,.491*s],[-.345,.242,.544,.238,.494*s],
@@ -169,9 +211,9 @@ function build(scene,c,m,shadow){
       panel.rotation.y=s*.052;
     }
     for(const front of [true,false]){
-      const x=front?F:R,z=s*t;
+      const x=front?F:R,z=s*(front?c.track:c.rearTrack)/2000;
       const pivot=group(root,x,.357,z),spin=group(pivot);
-      rubber(spin,m,front?.28:.37);
+      rubber(spin,m,rimWidths[front?0:1]/1000);
       wheels.push({pivot,spin,front,id:(front?'f':'r')+(s>0?'l':'r')});
       // Inboard pickups follow the tapered nose and gearbox profiles.
       for(const upper of [true,false]){
@@ -184,26 +226,7 @@ function build(scene,c,m,shadow){
       tube(body,m.slate,[x+(front?.165:-.163),.414,.08*s],[x-.069,.214,z-s*.094],.017);
       tube(body,m.carbon,[x-.17,.312,.08*s],[x-.121,.324,z-s*.12],.012);
     }
-    // Wing end plates and uprights
-    plate(body,m.blue,F,.893*s,[[-.83,.078],[-.8,.144],[-.725,.197],[-.445,.279],[-.353,.282],[-.38,.123],[-.465,.078]]);
-    plate(body,m.orange,F,.902*s,[[-.785,.159],[-.723,.201],[-.445,.283],[-.353,.286],[-.36,.25],[-.477,.25]]);
-    plate(body,m.carbon,F,.893*s,[[-.854,.068],[-.854,.083],[-.384,.083],[-.435,.068]]);
-    plate(body,m.blue,R,.518*s,[[.059,.686],[.074,.822],[.135,.882],[.493,.941],[.457,.749],[.36,.551],[.208,.523],[.172,.665]]);
-    plate(body,m.orange,R,.529*s,[[.108,.856],[.137,.887],[.494,.946],[.48,.888],[.183,.845]]);
-    for(let i=0;i<3;i++)box(body,m.white,R+.22+i*.059,.762,.53*s,.032,.092,.006,-.4);
-    rail(body,m.carbon,[[R+.049,.338,s*.119],[R+.186,.539,s*.119],
-      [R+.268,.685,s*.119],[R+.271,.751,s*.119]],.017);
-    tube(body,m.carbon,[F-.693,.193,.082*s],[F-.704,.115,s*.156],.021);
   }
-  const frontSpan=[[0,0,0,1],[.24,.005,.006,1.08],[.49,.048,.026,1],[.7,.079,.033,.87],[.893,.095,.029,.83]];
-  const rearSpan=[[0,0,0,1],[.344,.005,.007,1],[.46,.014,.022,.96],[.518,.021,.046,.9]];
-  for(let j=0;j<3;j++){
-    foil(body,[m.carbon,m.blue,m.orange][j],F-.812+j*.142,.108+j*.043,.185-j*.021,.08+j*.14+c.wing*.003,frontSpan);
-    foil(body,[m.blue,m.blue,m.orange][j],R+.14+j*.13,.707+j*.056,.17-j*.017,c.wing*Math.PI/180+(j-1)*.12,rearSpan);
-  }
-  foil(body,m.carbon,R+.218,.523,.205,.18,rearSpan);
-  box(body,m.carbon,R+.277,.32,0,.068,.141,.158);
-  for(let i=0;i<3;i++)box(body,m.light,R+.315,.281+i*.039,0,.013,.03,.13);
   batch(body);
   const shade=(x,z,w,d,opacity)=>{
     const plane=mesh(root,new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:shadow,transparent:true,opacity,depthWrite:false}),x,0,z);
@@ -240,7 +263,7 @@ export function createCar(element,route){
   let model,config,key,drag,az=-.63,el=.36,zoom=1;
   function rebuild(c){
     config=c;
-    const next=[c.wheelbase,c.track,c.wing].join();
+    const next=[c.wheelbase,c.track,c.rearTrack,c.wing].join();
     if(key===next)return;
     if(model){
       scene.remove(model.root);
@@ -299,7 +322,7 @@ export function createCar(element,route){
       const side=pivot.position.z>0?1:-1;
       const toe=front?pose.toeF:pose.toeR,camber=front?pose.camberF:pose.camberR;
       pivot.rotation.order='YXZ';
-      pivot.rotation.y=-(front?gain*read('steer'):0)-side*toe*Math.PI/180;
+      pivot.rotation.y=-(front?gain*steerAt(config,read('steer'),-side):0)-side*toe*Math.PI/180;
       pivot.rotation.x=side*camber*Math.PI/180;
       spin.rotation.z=travel/.357;
     }

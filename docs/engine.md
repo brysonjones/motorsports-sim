@@ -4,7 +4,7 @@
 
 Minimize a dry flying lap on the selected circuit or the sum across [24 rounds](#season-search). Hold tire technology, ambient conditions, engine efficiency and available electrical energy fixed during setup searches. Show the fastest **evaluated** setup and the starting setup, with enough detail to reproduce both. This is an engineering sandbox. No performance prediction has been validated against a team car.
 
-See [validation tests and limitations](validation.md) for the Monaco repair, independent checks and resolution study. The current solver revisions are QSS-4 and Transient-3.
+See [validation tests and limitations](validation.md) for the Monaco repair, independent checks and resolution study. The current solver revisions are QSS-5 and Transient-4.
 
 ## Delivery plan
 
@@ -36,11 +36,13 @@ Pinned to [FIA Section C, Issue 05, 10 December 2026](https://www.fia.com/system
 | Article | What is checked or assumed |
 | --- | --- |
 | C2.3.3 | Wheelbase at legality setup ≤ 3.4 m. |
-| C4.1–2, C4.7 | Qualifying minimum is 726 kg plus nominal tire mass. Use **46 kg as a placeholder** until the official value is supplied. On level ground front and rear masses must be at least 44% and 54% of the minimum respectively. Heat hazard provisions excluded. |
-| C5.1, C5.2 | Assume a 1.6 L V6. The 3,150 MJ/h ceiling gives 875 kW of fuel input. RPM, load and a torque curve determine shaft power. RPM, cylinder and partial-load limits are not certified. |
+| C4.1–2, C4.7 | Qualifying minimum is 726 kg plus nominal tire mass. Use **46 kg as a placeholder** until the official value is supplied. The model subtracts 4 kg of assumed fuel from running mass. On level ground front and rear masses must be at least 44% and 54% of the minimum respectively. Heat hazard provisions excluded. |
+| C5.1, C5.2 | Assume a 1.6 L V6. The 3,150 MJ/h ceiling gives 875 kW of fuel input. RPM, load and a torque curve determine shaft power. RPM and partial-load flow are checked per segment. Per-cylinder distribution remains unknown. |
 | C5.2.7–10 | Absolute DC limit 375 kW. Use at most 300 kW propulsion for this qualifying study and 4.5 MJ of usable state-of-charge swing. No harvesting. Event-specific speed curves in FIA-F1-DOC-111, sporting limits, per-lap recharge allowances and losses beyond the modeled efficiencies require further data. |
 | C9.6 | Eight fixed forward ratios modeled through their redline speeds. Upshifts include a finite torque cut. Ratio nomination is unchecked. |
 | C3, C10–C15 | Aerodynamic volumes, active states, suspension geometry, wheels, brakes, structural testing and cockpit requirements still need geometric or test evidence. The car is conceptual. |
+
+See the [design checks and repeatable audit](validation.md#2027-design-checks) for the mesh, damping, rim placement, brake and energy constraints.
 
 ## Solver details and limits
 
@@ -55,7 +57,7 @@ The four quasi-steady modes retain parasitic drag, rolling resistance, gearing a
 
 ## 3D replay
 
-The [garage](https://motorsports-sim.pages.dev/?view=garage) uses a local Three.js bundle and WebGL 2. The axles, track width and wing angles follow setup inputs. A simplified steering estimate, wheel travel from aerodynamic load, quasi-static roll and pitch, and distance-based wheel rotation tie the geometry to the simulator. The visual tire radius is 357 mm. Bodywork and links are conceptual, with no interference checks. Altering the mesh does not recalculate aerodynamic coefficients.
+The [garage](https://motorsports-sim.pages.dev/?view=garage) uses a local Three.js bundle and WebGL 2. The axles, separate front and rear track widths and wing angles follow setup inputs. A simplified steering estimate, wheel travel from aerodynamic load, quasi-static roll and pitch, and distance-based wheel rotation tie the geometry to the simulator. The visual tire radius is 357 mm. Bodywork and links are conceptual, with no interference checks. Altering the mesh does not recalculate aerodynamic coefficients.
 
 [Chase](https://motorsports-sim.pages.dev/?view=garage&camera=chase) samples a spline through the same filtered stations as the solver. The car stays in camera coordinates while the local track translates and rotates under it. Paint and barriers are illustrative. Widths use the estimates described below. Only the local branch appears at the crossover. The 2D poster uses the original schematic outline, so slight offsets between views are expected.
 

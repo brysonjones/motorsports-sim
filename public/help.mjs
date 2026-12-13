@@ -1,10 +1,11 @@
 // Keep descriptions tied to the quantities in physics.mjs, including its simplifications.
 export const explanations={
-  mass:'Total mass during the lap. A heavier car needs more force to accelerate at the same rate.',
+  mass:'Includes 4 kg of fuel held constant for lap dynamics. The qualifying mass check subtracts that fuel before checking either axle.',
   front:'Percentage of the car’s weight on the front axle at rest. Increasing it puts more cornering demand on the front tires.',
   wheelbase:'Distance between the front and rear axles. A longer wheelbase reduces front-to-rear load transfer under braking and acceleration.',
   cg:'Height of the center of gravity above the road. A higher center of gravity increases load transfer as the car changes speed.',
-  track:'Distance between the left and right wheel centers. A wider track reduces the load transferred to the outside tires in a turn.',
+  track:'Distance between front wheel centers. A wider front axle changes steering geometry and reduces lateral load transfer at a given roll moment.',
+  rearTrack:'Distance between rear wheel centers. Increasing it reduces rear load transfer for a given roll moment and changes rear roll stiffness.',
   springF:'Force needed to compress the suspension at a front wheel by 1 mm. A higher rate resists pitch and shifts more roll stiffness forward.',
   springR:'Force needed to compress the suspension at a rear wheel by 1 mm. A higher rate resists pitch and shifts more roll stiffness rearward.',
   barF:'How strongly the front anti-roll bar resists body roll. Stiffening it shifts more cornering load onto the outside front tire.',
@@ -57,21 +58,21 @@ export function coverage(system,level,mapped=false){
       if(level===1)return ['Front and rear loads, steering and weight transfer under braking and acceleration.','Left-to-right load transfer and chassis flex.'];
       return ['Four wheel loads, steering and weight transfer in turns and under braking or acceleration.','Chassis flex and the time it takes the car to change direction.'];
     case 'Suspension':
-      if(level===4)return ['Springs, anti-roll bars, compression and rebound damping, bump stops and four unsprung masses.','Road bumps, linkage geometry, damper heating and hard travel limits.'];
+      if(level===4)return ['Springs, anti-roll bars, travel-sensitive damping, bump stops and four unsprung masses.','Road bumps, linkage geometry, damper heating and hard travel limits.'];
       if(level<2)return [level===0?'The car acts as a single mass.':'Load shifts between the two axles as speed changes.','Springs, anti-roll bars and body motion. Switch to Full car to include them.'];
       return ['Wheel rates affect pitch. Together with anti-roll bars, they set body roll and the split of cornering loads.','Damper response, bumps and suspension travel limits.'];
     case 'Alignment':
       if(level<2)return ['Standard grip and mass settings.','Camber, toe and ride height. Switch to Full car or higher to include them.'];
       return ['Static wheel angles, ride height, toe drag and an approximate grip response to cornering load.','Measured camber curves, bump steer and suspension linkage motion.'];
     case 'Engine':
-      return ['RPM and load maps, fuel use, shift cuts, throttle pickup, braking points and one-lap ERS allocation.','Regeneration, turbo lag, temperatures, fuel mass change or a calibrated team engine map.'];
+      return ['RPM and load maps, fuel use, shift cuts, throttle pickup, braking points and one-lap ERS allocation with a power taper.','Regeneration, turbo lag, temperatures, fuel mass change or a calibrated team engine map.'];
     case 'Aero':
       if(level<3)return ['Base drag increases with the square of speed.','Wing drag, downforce and aero balance. Switch to Full car + aero to include them.'];
       if(mapped)return [level===4?'Simulated ride heights, roll and estimated flow yaw change floor load, drag and aero balance.':'Spring compression, roll and estimated flow yaw change floor load, drag and aero balance.',
         'Measured aero data, wake, crosswind, active wings, side force and unsteady flow.'];
       return ['Speed and wing angle set drag and downforce. Aero balance splits downforce between axles.','Active wings, wind and changes in airflow with ride height.'];
     case 'Tires & brakes':
-      if(level===4)return ['Vertical tire compliance, load-sensitive combined slip, force buildup over distance and brake bias.','Wheel spin dynamics, tire wear, temperatures, dynamic camber and brake fade.'];
+      if(level===4)return ['Vertical tire compliance, load-sensitive combined slip, force buildup over distance and two hydraulic brake circuits.','Wheel spin dynamics, tire wear, temperatures, dynamic camber and brake fade.'];
       if(level===0)return ['Acceleration, braking and cornering share one grip limit.','Individual tire loads, brake bias, temperature and wear.'];
       return [level===1?'Grip varies with axle load. Brake bias splits braking force between axles.':'Grip varies with each tire’s load. Turning leaves less grip for braking or acceleration.',
         level===1?'Left-to-right load differences, tire wear and heat.':'Tire wear, temperature changes and brake fade.'];
