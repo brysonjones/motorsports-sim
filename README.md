@@ -10,7 +10,7 @@
 
 ## Race pace
 
-Click the year and median next to **Sim lap** for the field median by lap number. [Compare by distance](https://motorsports-sim.pages.dev/?view=compare&plot=time) overlays a separate sample of race telemetry. [Reference data and limitations](docs/race-data.md) explains how the medians, sample years and timing origins differ. Curbs, runoff, surface markings and barriers are illustrative.
+The dated time next to **Sim lap** is the median flying lap from the most recent Grand Prix at that circuit. Click it for the difference from the simulation and the number of laps retained. [Compare by distance](https://motorsports-sim.pages.dev/?view=compare&plot=time) overlays a separate sample of filtered race telemetry. [Reference data and limitations](docs/race-data.md) explains how the medians, sample years and timing origins differ. Curbs, runoff, surface markings and barriers are illustrative.
 
 ## Season studies
 

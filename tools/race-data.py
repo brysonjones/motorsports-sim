@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
+from flying_laps import flying_laps
 
 cache = Path(sys.argv[1])
 cache.mkdir(parents=True, exist_ok=True)
@@ -38,7 +39,13 @@ def open_session(slug):
         assert r['session_key']==k
         if (r['lap_duration'] or 0)>0:
             laps.append((r['lap_number'],str(r['driver_number']),round(1000*r['lap_duration']),stamp(r['date_start']) if r['date_start'] else None))
-    # Pick a contiguous window with field pace closest to the overall median.
+    control=json.loads(get(f'{k}.control',f'https://api.openf1.org/v1/race_control?session_key={k}').read_text())
+    assert control and all(r['session_key']==k for r in control)
+    messages=[(stamp(r['date']),r['message']) for r in control]
+    entries={(r['lap_number']-1,str(r['driver_number'])) for r in records if r['is_pit_out_lap']}
+    clean=flying_laps(laps,entries,messages)
+    # Keep the original telemetry download window reproducible. Filter individual
+    # laps before integrating speed, exactly as for the headline reference.
     mid=median(x[2] for x in laps)
     def window(n):
         group=[x for x in laps if n<=x[0]<n+4 and x[3]]
@@ -48,7 +55,7 @@ def open_session(slug):
     url=f'https://api.openf1.org/v1/car_data?session_key={k}&date%3E={date(start)}&date%3C={date(end)}&csv=true'
     path=get(f'{k}-{int(start)}.csv',url)
     print(slug,path.stat().st_size,flush=True)
-    return laps,source,url,path
+    return clean,len(laps),source,url,path
 
 if '--fetch' in sys.argv:
     with ThreadPoolExecutor(max_workers=3) as pool:
@@ -101,14 +108,27 @@ def archive(slug):
     numbers=dict(alonso=14,bottas=77,gasly=10,giovinazzi=99,hamilton=44,latifi=6,
         leclerc=16,max_verstappen=33,mazepin=9,mick_schumacher=47,norris=4,ocon=31,
         perez=11,raikkonen=7,ricciardo=3,russell=63,sainz=55,stroll=18,tsunoda=22,vettel=5)
+    status={'1':'TRACK CLEAR','4':'SAFETY CAR DEPLOYED','5':'RED FLAG - RACE SUSPENDED','6':'VSC DEPLOYED'}
+    messages=[]
+    for at,line in stream('TrackStatus'):
+        code=json.loads(line)['Status']
+        if code in status:messages.append((at-offset,status[code]))
+    data=json.loads(get(f'2021-{rnd}.pits',f'https://api.jolpi.ca/ergast/f1/2021/{rnd}/pitstops.json?limit=100').read_text())['MRData']
+    stops=data['RaceTable']['Races'][0]['PitStops']
+    assert len(stops)==int(data['total'])
+    entries={(int(r['lap']),str(numbers[r['driverId']])) for r in stops}
+    timed=[]
     paired=[]
     for n,code,ms,_ in laps:
         driver=str(numbers[code])
         start=crossings.get((driver,n-1))
         finish=crossings.get((driver,n))
+        timed.append((n,driver,ms,start))
         if n>1 and start and finish and abs((finish-start)*1000-ms)<350:
             paired.append((n,driver,ms,start))
-    return laps,source,url+'CarData.z.jsonStream',records,paired
+    clean=flying_laps(timed,entries,messages)
+    accepted=set(clean)
+    return clean,len(laps),source,url+'CarData.z.jsonStream',records,[x for x in paired if x in accepted]
 
 def distance_trace(records,observations,length):
     telemetry={}
@@ -139,29 +159,24 @@ def distance_trace(records,observations,length):
 def summary(e):
     slug=e['slug']
     if slug in archives:
-        laps,source,url,records,paired=archive(slug)
+        laps,total,source,url,records,paired=archive(slug)
         year=2021
     else:
-        laps,source,url,path=open_session(slug)
+        laps,total,source,url,path=open_session(slug)
         year=2025 if sessions[slug]<11000 else 2026
         # Budapest's 2026 position and speed streams disagree with the circuit.
         # Preserve all 2026 timings but use the previous race for distance.
         paired=laps
-        if slug=='budapest':paired,_,url,path=open_session('hungary25')
+        if slug=='budapest':paired,_,_,url,path=open_session('hungary25')
         records=defaultdict(list)
         with path.open() as file:
             for r in csv.DictReader(file):
                 assert int(r['session_key'])==sessions['hungary25' if slug=='budapest' else slug]
                 if r['speed']: records[r['driver_number']].append((stamp(r['date']),float(r['speed'])))
     assert len({(n,d) for n,d,ms,t in laps})==len(laps)
-    groups=defaultdict(list)
-    for n,d,ms,t in laps:
-        assert ms>0
-        groups[n].append(ms)
-    numbers=range(1,max(groups)+1)
+    assert len(laps)>=100 and len({x[1] for x in laps})>=5
     item=dict(year=year,source=source,telemetry=url,median=median(x[2] for x in laps),
-              series=[median(groups[n]) if groups[n] else None for n in numbers],
-              counts=[len(groups[n]) for n in numbers])
+              accepted=len(laps),total=total)
     item.update(traceYear=2025 if slug=='budapest' else year,origin=0)
     item.update(distance_trace(records,paired,e['length']))
     print(slug,year,len(laps),item['median'],item['samples'],item['drivers'],item['trace'][-1],flush=True)

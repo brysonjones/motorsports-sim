@@ -21,7 +21,8 @@ export function comparison(route,points,seek,redraw){
   count.className='traceCount';
   count.textContent=' · '+historyLap.samples+' laps';
   toggle.append(count);
-  const referenceName=historyLap.traceYear+' race sample';
+  const referenceName=historyLap.traceYear+' lap sample';
+  toggle.title='Median time by distance from '+historyLap.samples+' filtered flying laps by '+historyLap.drivers+' drivers. This sample can differ from the full race median.';
   toggle.setAttribute('aria-label','Toggle '+referenceName+' from '+historyLap.samples+' sampled laps');
   toggle.onclick=()=>{toggle.setAttribute('aria-pressed',!enabled());paint()};
   let mode='track',field=[],tags=[],hover=null,pointer=null;

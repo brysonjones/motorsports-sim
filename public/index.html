@@ -47,9 +47,9 @@
       </select>
     </div>
     <div><small>Sim lap</small><b id="lapTime">—</b></div>
-    <button id="raceReference" aria-haspopup="dialog" aria-controls="paceDialog" title="Show recorded lap times and compare race pace">
-      <span><small id="referenceYear">Race median</small><b id="raceTime">—</b></span>
-      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 15 7 9l4 3 7-9M11 3h7v7"/></svg>
+    <button id="raceReference" aria-haspopup="dialog" aria-controls="paceDialog" title="Compare with the median flying lap">
+      <span><small id="referenceYear">Median</small><b id="raceTime">—</b></span>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 9v5M10 6h.01"/></svg>
     </button>
     <div><small>Speed</small><b><i id="light"></i><span id="speed">—</span> km/h</b></div>
     <div id="driveState" class="drive" data-state="coast">Coast</div>
@@ -214,14 +214,9 @@
   </footer>
   <dialog id="paceDialog" aria-labelledby="paceTitle">
     <div class="study-heading"><h2 id="paceTitle"></h2><button id="closePace" aria-label="Close race pace">×</button></div>
-    <div id="paceStats"><div>Race median<b id="paceMedian"></b></div><div>Sim lap<b id="paceSim"></b></div><div>Sim − race<b id="paceDelta"></b></div></div>
-    <div class="plotTitle"><span>Field median by race lap</span><button id="paceScale" hidden>Full range</button></div>
-    <canvas id="paceChart" role="img" aria-label="Median time per race lap. Use the slider to read each value."></canvas>
-    <input type="range" id="raceLap" aria-label="Race lap" min="1" value="1">
-    <div id="lapDetail"></div>
+    <div id="paceStats"><div>Flying lap median<b id="paceMedian"></b></div><div>Sim lap<b id="paceSim"></b></div><div>Sim − median<b id="paceDelta"></b></div></div>
     <p id="paceNotes"></p>
-    <p id="sampleNotes"></p>
-    <div class="paceActions"><div><a id="paceSource" target="_blank" rel="noopener"></a> · <a id="speedSource" target="_blank" rel="noopener">Speed data ↗</a></div>
+    <div class="paceActions"><a id="paceSource" target="_blank" rel="noopener"></a>
       <button id="distanceCompare">Compare by distance →</button></div>
   </dialog>
   <dialog id="seasonDialog" aria-labelledby="seasonTitle">
@@ -238,7 +233,7 @@
       <button class="minor" id="equal">Equal weights</button>
       <div id="scores" role="status"></div>
     </details>
-    <div class="seasonScroll"><table><thead><tr><th>Circuit</th><th>Race median</th><th>Sim base</th><th>Setup</th><th>Delta</th><th>Changes</th></tr></thead><tbody id="seasonRows"></tbody></table></div>
+    <div class="seasonScroll"><table><thead><tr><th>Circuit</th><th>Flying lap median</th><th>Sim base</th><th>Setup</th><th>Delta</th><th>Changes</th></tr></thead><tbody id="seasonRows"></tbody></table></div>
     <small>Applying replaces track setups in this tab. Deltas are relative to the shared baseline. <a href="https://github.com/brysonjones/motorsports-sim/blob/main/docs/objectives.md" target="_blank" rel="noopener">Weighting guide ↗</a></small>
   </dialog>
   <script type="module" src="app.mjs"></script>
