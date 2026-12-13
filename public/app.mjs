@@ -118,6 +118,7 @@ function run(calendar) {
   $('venueMenu').onchange=()=>{
     const next=new URL(location.href);next.searchParams.delete('at');next.searchParams.set('track',$('venueMenu').value);location.href=next;
   };
+  root.style.setProperty('--venue-length',event.name.length);
   $('trackName').textContent=$('setupTrack').textContent=event.name;
   document.title=event.name+' · '+document.title;
   document.querySelector('h1').textContent=event.name;

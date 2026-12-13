@@ -4,7 +4,7 @@ header {height:clamp(62px,9vh,86px);z-index:5}
 /* Reserve the longest reading in each slot. Only the viewport can resize
    these tracks, including when a different model or drive phase is shown. */
 .instruments {
-  --readouts:max(10em,125px) max(14em,176px) 8ch max(97px,calc(11.5ch + 20px)) calc(9ch + 6px) 15ch;
+  --readouts:max(12em,143px) max(14em,176px) 8ch max(97px,calc(11.5ch + 20px)) calc(9ch + 6px) 15ch;
   --forces:7ch 12ch 4ch;
   display:grid;
   grid-template-columns:var(--readouts) var(--forces) 94px;
@@ -257,9 +257,16 @@ body:not(.design) .poster {width:min(100%,calc((100svh - 224px)*2.1))}
 #venueSelect {position:relative;display:flex;align-items:center;gap:10px;font-size:13px;min-height:40px}
 #venueSelect select {position:absolute;inset:0;width:100%;opacity:0}
 #venueSelect:focus-within {outline:2px solid var(--ink)}
-#trackName {font:italic 900 clamp(17px,1.55vw,26px)/1 Archivo,Arial;letter-spacing:-.035em}
+/* Keep a fixed-height label slot even for the longest circuit names. */
+#venueSelect > span:first-child {container-type:inline-size;min-width:0}
+#trackName {
+  --size:clamp(17px,1.55vw,26px);
+  font:italic 900 min(var(--size),calc(165cqi / min(var(--venue-length),17)))/var(--size) Archivo,Arial;
+  font-stretch:clamp(80%,calc(162% - var(--venue-length) * 4%),100%);
+  letter-spacing:-.035em;
+}
 .poster .venue {top:-21%;left:2%}
-body:not(.design) .poster h1 {font-size:7cqw}
+body:not(.design) .poster h1 {font-size:min(7cqw,calc(124cqw / var(--venue-length)));white-space:nowrap}
 .poster .facts {font-size:clamp(10px,1.5cqw,16px);margin-top:.3em}
 #overlay {align-self:stretch;justify-self:stretch;padding:18px 0;min-width:0;display:grid;grid-template-rows:auto auto 1fr auto auto;gap:6px}
 #timing {display:block;min-height:0;height:100%;width:100%;cursor:crosshair;touch-action:pan-y;contain:size}
@@ -285,14 +292,14 @@ body:not(.design) .poster h1 {font-size:7cqw}
 }
 @media(min-width:761px) and (max-width:980px) {
   .wordmark {font-size:17px}
-  #trackName {font-size:14px}
+  #trackName {--size:14px}
   nav button {font-size:11px}
   #overlay {min-height:330px}
 }
 @media(max-width:760px) {
   #expand,.settings::before {display:none}
   nav {width:100%;gap:23px;order:3}
-  #trackName {font-size:14px}
+  #trackName {--size:14px}
   #overlay {padding:8px 0}
   .instruments {font-size:10px}
   #light {display:none}
@@ -358,7 +365,7 @@ nav {gap:clamp(14px,1.95vw,34px)}
 .seasonScroll th {position:sticky;top:0;background:var(--ink);color:var(--paper);font-weight:500}
 .seasonScroll td,.seasonScroll th {border-bottom:1px solid var(--line);padding:5px 10px}
 .seasonScroll td:first-child,.seasonScroll th:first-child {text-align:left}
-.seasonScroll td:not(:last-child) {white-space:nowrap}
+.seasonScroll td:not(:first-child):not(:last-child) {white-space:nowrap}
 .seasonScroll td:last-child {width:31%}
 .seasonScroll details p {font-size:11px;margin:0 0 7px}
 #seasonDialog small {line-height:1.45}
@@ -406,12 +413,12 @@ body:has(dialog[open]) {overflow:hidden}
   nav {gap:9px}
   nav button {font-size:10px}
   .settings {gap:8px}
-  #trackName {font-size:12px}
+  #trackName {--size:12px}
   .wordmark {font-size:16px}
 }
 #scoring {margin:0 0 12px}
 #scoring summary {font-weight:600}
-#weights {display:grid;grid-template-columns:repeat(auto-fit,minmax(172px,1fr));gap:6px 16px;margin:10px 0}
+#weights {display:grid;grid-template-columns:repeat(auto-fit,minmax(216px,1fr));gap:6px 16px;margin:10px 0}
 #weights label {display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:12px}
 #weights input {background:transparent;border:1px solid var(--ink);color:inherit;width:60px;padding:3px;font:inherit}
 #weights input:invalid {outline:2px solid var(--accent)}
@@ -419,8 +426,8 @@ body:has(dialog[open]) {overflow:hidden}
 #seasonDialog a {color:inherit}
 @media(max-width:520px){
   #weights {grid-template-columns:1fr 1fr;gap:4px 10px}
-  #weights label {font-size:10px}
-  #weights input {width:42px}
+  #weights label {font-size:10px;min-width:0;overflow-wrap:anywhere}
+  #weights input {width:42px;flex:none}
 }
 
 /* One clock for the field, one distance cursor for the two plots. */
@@ -472,11 +479,12 @@ body:has(dialog[open]) {overflow:hidden}
 
 @media(max-width:680px){
   .instruments {grid-template-columns:repeat(3,minmax(0,1fr)) 16.5ch;gap:2px 6px;padding:4px 0 7px}
-  .instruments #venueSelect {grid-column:1/3;width:min(100%,125px)}
+  .instruments #venueSelect {grid-column:1/3;width:min(100%,180px)}
   .instruments .model {grid-column:3/-1;justify-self:end;width:min(100%,158px)}
   .instruments #driveState {gap:4px}
   .instruments #venueSelect,.instruments .model {min-height:38px;font-size:12px}
-  .instruments #trackName,.instruments #modelName {font-size:15px;max-width:none;white-space:nowrap}
+  .instruments #trackName {--size:15px}
+  .instruments #modelName {font-size:15px;max-width:none;white-space:nowrap}
   .instruments #venueSelect {gap:7px}
   body:has(#overlay:not([hidden])) main {grid-template-rows:minmax(384px,1.6fr) minmax(195px,1fr)}
   body:has(#overlay:not([hidden])) {height:max(870px,100svh);min-height:870px}
@@ -485,7 +493,8 @@ body:has(dialog[open]) {overflow:hidden}
   #overlay.race #chartTitles {font-size:10px}
 }
 @media(max-width:365px){
-  .instruments #trackName,.instruments #modelName {font-size:13px}
+  .instruments #trackName {--size:13px}
+  .instruments #modelName {font-size:13px}
 }
 .model:focus-within {outline:0}
 #modelButton {text-align:left;gap:10px;min-height:38px}

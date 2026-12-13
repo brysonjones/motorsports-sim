@@ -11,11 +11,11 @@ The snapshot has 27,482 timed driver laps across 1,424 race lap numbers. Each re
 | Venue | Race times | Distance trace |
 | --- | --- | --- |
 | 19 other venues | 2026 | 2026 |
-| Budapest | 2026 | 2025 |
-| Sakhir and Jeddah | 2025 | 2025 |
-| Portimão and Istanbul | 2021 | 2021 |
+| Hungaroring | 2026 | 2025 |
+| Bahrain International and Jeddah Corniche | 2025 | 2025 |
+| Portimão and Istanbul Park | 2021 | 2021 |
 
-The 2026 Bahrain event at Sepang does not provide a Sakhir reference. The 2026 Budapest position sample covered about 1.6 times the expected lap length and its speed pattern did not line up with the circuit. The distance trace uses the 2025 race there. No other circuit substitutes an earlier year for the speed sample.
+The 2026 Bahrain event at Sepang does not provide a reference for Bahrain International. The 2026 Hungaroring position sample covered about 1.6 times the expected lap length and its speed pattern did not line up with the circuit. The distance trace uses the 2025 race there. No other circuit substitutes an earlier year for the speed sample.
 
 ## How the statistics differ
 
@@ -25,7 +25,7 @@ The 2026 Bahrain event at Sepang does not provide a Sakhir reference. The 2026 B
 
 The script integrates speed with the trapezoid rule and rejects incomplete laps, gaps over 1.5 seconds and integrated distances outside ±4% of circuit length. It normalizes each accepted lap to circuit length, and takes the median cumulative time at 201 evenly spaced points. The 3,964 accepted laps are a separate sample. The trace endpoint can differ from the headline median. The curve represents a statistic across cars, with no guarantee a single car drove that lap.
 
-The simulator starts each lap at the [estimated race timing line](timing-lines.md). Race telemetry starts at the recorded crossing. Singapore's previous outline ran opposite to race direction and is now reversed. Local errors of tens of meters remain possible because of sampling, course geometry and line choice.
+The simulator starts each lap at the [estimated race timing line](timing-lines.md). Race telemetry starts at the recorded crossing. Marina Bay’s previous outline ran opposite to race direction and is now reversed. Local errors of tens of meters remain possible because of sampling, course geometry and line choice.
 
 A simulated flying lap and a typical race lap have different operating conditions. A smaller difference is not evidence of a better calibrated model. The validation suite separately checks the alignment of the broad sequence of slow and fast corners. Read [what the physics tests cover](validation.md).
 

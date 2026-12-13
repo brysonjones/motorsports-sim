@@ -74,6 +74,9 @@ export function seasonPanel(calendar,store,options,apply,save){
     $('seasonStart').disabled=!options().keys.length;
   }
   function render(result){
+    // A saved season can predate a display-name change. Retain the study and its setup IDs.
+    const names=new Map(calendar.map(e=>[e.slug,e.name]));
+    for(const row of result.rows)row.name=names.get(row.slug)??row.name;
     outcome=result;showScores();
     result.rows.forEach(setRow);
     $('seasonProgress').value=result.rows.length;

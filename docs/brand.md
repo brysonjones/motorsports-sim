@@ -34,7 +34,7 @@ Use the palette switcher to compare the same view at the same point on a lap. Ve
 
 ## Circuit data
 
-Use the active [calendar entry](../public/data/calendar.json) for every track label and map. Keep track-specific features such as crossings local to their map. See [sources and licenses](../public/data/SOURCES.txt).
+Use the active [calendar entry](../public/data/calendar.json) for every track label and map. Use familiar circuit names from the [2027 calendar](https://travel.grandprix.com.au/blog/dates-officially-released), shortened where common in F1 coverage. Examples include Red Bull Ring, COTA, Spa and Interlagos. Keep the existing city-based URL keys stable for saved setups and shared links. Keep track-specific features such as crossings local to their map. See [sources and licenses](../public/data/SOURCES.txt).
 
 ## Simulation workspace
 

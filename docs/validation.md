@@ -21,7 +21,7 @@ Run from the repository root with Node 20 or later.
 | 3. Dynamic response | Step the suspension under combined braking, cornering and aero load. Mirror lateral input, check axle loads and moments, halve the integration step and vary damper, tire and bump-stop parameters. | Incorrect transfer, unstable integration or disconnected controls |
 | 4. Monaco regression | Inspect the 1,208–1,255 m window in this map. Reconstruct the line from coordinates. Deliberately corrupt a speed sample and move one map point. Both changes must fail the independent audit. | Timing that cannot be explained by the displayed geometry |
 | 5. Refinement | Replan Monaco at 720, 1,440 and 2,880 stations. Check physical limits on each run. Adjacent results must differ by under 0.30 m in minimum radius, 1.5 km/h in minimum speed and 2% in time. | A fast result that depends strongly on coarse sampling |
-| 6. Full calendar | Audit all models on centerlines and optimized lines. Test Mexico City separately with a deliberately low car and late bump-stop engagement. | Problems outside the reference circuit, including ride height below zero |
+| 6. Full calendar | Audit all models on centerlines and optimized lines. Test the Hermanos Rodríguez circuit separately with a deliberately low car and late bump-stop engagement. | Problems outside the reference circuit, including ride height below zero |
 
 The [independent audit](../tools/audit.mjs) reconstructs XY positions from the centerline and offsets. It checks segment distance against speed and elapsed time, work against change in kinetic energy, and lateral acceleration against a circle through three adjacent points. It tests wheel forces, nonnegative loads, gearing, energy, axle balance where applicable, and a 2 m wide footprint extending 1.18 m ahead of the front axle and 0.77 m behind the rear axle at six points per station against the local corridor. It checks the closing segment too. Discrete samples cannot rule out excursions between stations.
 
@@ -53,7 +53,7 @@ The 720-station lap is 0.94 s quicker than the finest run. Treat small predicted
 
 ## Default calendar audit
 
-All 240 Basic runs passed on the 720-station mesh. The smallest sampled body margin was 0.43 m at Yas Marina. The smallest axle ride height was 4.83 mm on Mexico City's centerline. The maximum lateral discrepancy was 0.0233 g. For the transient runs, the largest RMS tire-force mismatch was 0.136% and the largest individual mismatch was 0.760%. These values apply to this revision and the default setup only.
+All 240 Basic runs passed on the 720-station mesh. The smallest sampled body margin was 0.43 m at Yas Marina. The smallest axle ride height was 4.83 mm on the centerline at Hermanos Rodríguez. The maximum lateral discrepancy was 0.0233 g. For the transient runs, the largest RMS tire-force mismatch was 0.136% and the largest individual mismatch was 0.760%. These values apply to this revision and the default setup only.
 
 All 96 additional Aero map runs passed. Across the 48 mapped transient laps the largest RMS height discrepancy was 0.204 mm and the peak was 3.47 mm.
 
