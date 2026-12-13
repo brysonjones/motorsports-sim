@@ -1,9 +1,42 @@
 [hidden] {display:none!important}
 body {grid-template-rows:auto auto 1fr auto}
 header {height:clamp(62px,9vh,86px);z-index:5}
-.instruments {display:flex;align-items:center;justify-content:space-between;gap:2vw;border-bottom:1px solid var(--line);min-height:62px;font-size:clamp(12px,1.1vw,18px)}
+/* Reserve the longest reading in each slot. Only the viewport can resize
+   these tracks, including when a different model or drive phase is shown. */
+.instruments {
+  --readouts:max(10em,125px) max(14em,176px) 8ch max(97px,calc(11.5ch + 20px)) calc(9ch + 6px) 15ch;
+  --forces:7ch 12ch 4ch;
+  display:grid;
+  grid-template-columns:var(--readouts) var(--forces) 94px;
+  align-items:center;
+  justify-content:space-between;
+  font-size:clamp(12px,1.1vw,18px);
+  font-variant-numeric:tabular-nums;
+  min-height:62px;
+  border-bottom:1px solid var(--line);
+}
+.instruments > * {min-width:0}
+.instruments > a {text-align:right;white-space:nowrap}
+.instruments b,.instruments small {white-space:nowrap}
+.instruments .chevron {flex:none}
+#venueSelect,#modelButton {justify-content:space-between;padding-right:4px}
+#modelButton {width:100%}
+#venueSelect > span:first-child,#modelButton > span:first-child {flex:1}
+.instruments button:active {transform:none}
+@media(max-width:1250px) {
+  .instruments {grid-template-columns:var(--readouts) var(--forces)}
+  .instruments a {display:none}
+}
+@media(max-width:1100px) {
+  .instruments {grid-template-columns:var(--readouts) 7ch}
+  .instruments .secondary {display:none}
+}
+@media(max-width:950px) {
+  .instruments {grid-template-columns:var(--readouts)}
+  .instruments .force {display:none}
+}
 .instruments small,.eyebrow {text-transform:uppercase;letter-spacing:.09em;font-size:clamp(10px,.85vw,14px);display:block;opacity:.8}
-.instruments b {font-weight:500;display:inline-block;margin-top:3px}
+.instruments b {font-weight:500;display:block;margin-top:3px}
 .model {position:relative;display:flex;align-items:center;gap:12px;cursor:pointer;padding:0 4px 0 0;min-height:48px}
 .model select {position:absolute;inset:0;width:100%;opacity:0}
 .model:focus-within {outline:2px solid currentColor}
@@ -13,7 +46,6 @@ header {height:clamp(62px,9vh,86px);z-index:5}
 .poster {width:min(100%,max(410px,calc((100svh - 250px)*2.08)))}
 footer {height:clamp(74px,11vh,112px)}
 @media(max-width:850px) {
-  .instruments a,.secondary {display:none}
   .instruments {font-size:12px;min-height:58px}
   .model {gap:8px}
 }
@@ -21,7 +53,6 @@ footer {height:clamp(74px,11vh,112px)}
   .instruments {font-size:11px}
   .instruments small {font-size:9px}
   #modelName {font-size:15px}
-  .instruments .force {display:none}
   .wordmark {font-size:clamp(15px,4.65vw,21px)}
   .settings {gap:10px}
   .poster {width:min(100%,calc((100svh - 210px)*2.08))}
@@ -109,7 +140,7 @@ summary,.row {font-size:12px;padding:6px 0;cursor:pointer}
 aside {justify-content:flex-start}
 #fields {flex:0 0 auto}
 #speed {display:inline-block;min-width:3ch;text-align:right}
-#lat,#lon {min-width:7ch}
+#lat,#lon {width:7ch;text-align:right}
 #visual {flex:1;display:flex;flex-direction:column;min-height:clamp(202px,29vh,440px)}
 #vehicle {width:100%;flex:1;position:relative;display:grid;place-items:center}
 #vehicle canvas {position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
@@ -243,13 +274,12 @@ body:not(.design) .poster h1 {font-size:7cqw}
 .drive::before {content:"–";display:inline-grid;place-items:center;color:var(--paper);background:var(--ink);width:1.4em;height:1.4em;font-weight:bold}
 .drive[data-state=brake]::before {content:"↓";color:#fff;background:#bf221b}
 .drive[data-state=power]::before {content:"↑";color:#fff;background:#007048}
-#driveState {min-width:11ch;justify-content:start}
+#driveState {justify-content:start;white-space:nowrap}
 #pose {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px;font-size:11px}
 #pose b {display:block;margin-top:2px}
 #amplify {border:1px solid var(--ink);padding:0 8px;min-height:32px}
 #amplify[aria-pressed=true] {background:var(--ink);color:var(--paper)}
 @media(max-width:1100px) {
-  .secondary {display:none}
   nav {left:48%;gap:15px}
   .settings {gap:12px}
 }
@@ -264,8 +294,7 @@ body:not(.design) .poster h1 {font-size:7cqw}
   nav {width:100%;gap:23px;order:3}
   #trackName {font-size:14px}
   #overlay {padding:8px 0}
-  .instruments {font-size:10px;gap:6px}
-  .force {display:none}
+  .instruments {font-size:10px}
   #light {display:none}
   #modelName {font-size:13px}
   #driveState {font-size:10px;min-width:0}
@@ -284,8 +313,6 @@ body:not(.design) .poster h1 {font-size:7cqw}
   #overlay h2 {font-size:22px}
 }
 @media(max-width:430px) {
-  #driveState {flex-direction:column;font-size:9px;gap:1px}
-  #trackName {max-width:78px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
   #overlay {gap:3px}
   .modelRow,.plotHead {gap:2px;font-size:9px}
   .modelRow button i {height:6px}
@@ -296,7 +323,6 @@ body:not(.design) .poster h1 {font-size:7cqw}
 }
 @media(max-width:370px){
   .wordmark {font-size:13px}
-  #trackName {max-width:64px}
   #theme {min-width:36px}
   #modelName {font-size:11px}
   .instruments small {font-size:8px}
@@ -444,14 +470,11 @@ body:has(dialog[open]) {overflow:hidden}
   #overlay .modelRow button {font-size:8px;white-space:nowrap;gap:2px}
 }
 
-.instruments {gap:1vw}
-#venueSelect {padding-right:4px}
-@media(max-width:1150px){.instruments a {display:none}}
-@media(max-width:860px){.instruments .force {display:none}}
 @media(max-width:680px){
-  .instruments {display:grid;grid-template-columns:1fr 1fr 1fr;gap:2px 6px;padding:4px 0 7px}
-  .instruments .model {grid-column:2/-1;justify-self:end;gap:10px}
-  .instruments #driveState {justify-self:end;flex-direction:row;gap:4px}
+  .instruments {grid-template-columns:repeat(3,minmax(0,1fr)) 16.5ch;gap:2px 6px;padding:4px 0 7px}
+  .instruments #venueSelect {grid-column:1/3;width:min(100%,125px)}
+  .instruments .model {grid-column:3/-1;justify-self:end;width:min(100%,158px)}
+  .instruments #driveState {gap:4px}
   .instruments #venueSelect,.instruments .model {min-height:38px;font-size:12px}
   .instruments #trackName,.instruments #modelName {font-size:15px;max-width:none;white-space:nowrap}
   .instruments #venueSelect {gap:7px}
@@ -465,7 +488,7 @@ body:has(dialog[open]) {overflow:hidden}
   .instruments #trackName,.instruments #modelName {font-size:13px}
 }
 .model:focus-within {outline:0}
-#modelButton {text-align:left;gap:10px;min-height:38px;padding-right:3px}
+#modelButton {text-align:left;gap:10px;min-height:38px}
 #modelButton small {white-space:nowrap}
 #modelTip,#modelList {position:absolute;top:calc(100% + 4px);left:0;z-index:12;width:min(338px,90vw);border:1px solid var(--ink);background:var(--paper);color:var(--ink);box-shadow:3px 3px var(--ink);font:13px/1.4 system-ui,sans-serif}
 #modelTip {pointer-events:none;display:none;padding:10px 12px;width:min(274px,90vw)}
@@ -512,7 +535,7 @@ body:has(dialog[open]) {overflow:hidden}
   .design .analysis:has(#aeroData:not([hidden])) #insight {padding-block:5px}
 }
 #raceReference {gap:5px;white-space:nowrap;text-align:left;justify-content:start}
-#raceReference svg {width:14px;height:14px;align-self:end;margin-bottom:5px}
+#raceReference svg {flex:none;width:14px;height:14px;align-self:end;margin-bottom:5px}
 #raceReference b {border-bottom:1px dotted}
 #raceReference:hover b {border-bottom-style:solid}
 #paceDialog {width:min(92vw,730px);max-height:92svh;padding:clamp(14px,2vw,26px);background:var(--paper);color:var(--ink);border:1px solid;box-shadow:5px 5px;font-size:13px}
@@ -532,12 +555,7 @@ body:has(dialog[open]) {overflow:hidden}
 #traceToggle {min-height:24px;gap:6px}
 #traceToggle i {width:20px;border-top:2px dashed}
 #traceToggle[aria-pressed=false] {text-decoration:line-through;opacity:.65}
-@media(max-width:1250px){.instruments a {display:none}}
-@media(max-width:950px){.instruments .force {display:none}}
 @media(max-width:680px){
- .instruments {grid-template-columns:repeat(4,auto);justify-content:space-between}
- .instruments #venueSelect {grid-column:1/3}
- .instruments .model {grid-column:3/-1}
  #raceReference {min-height:28px}
  #raceReference svg {display:none}
  #raceReference small {letter-spacing:0}
