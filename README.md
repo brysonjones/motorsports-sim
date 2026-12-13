@@ -40,4 +40,4 @@ Serve only `public/`. There is no build step. For direct upload, select the pers
 
 ## Racing line
 
-The [main view](https://motorsports-sim.pages.dev/) follows the selected car across the estimated track width. Use **Next apex** to pause at a clipping point, or switch to [Centerline](https://motorsports-sim.pages.dev/?line=center) to compare the same car on the reference route. The garage uses the selected route mode. The [model notes](docs/engine.md#racing-line-and-main-camera) explain the width estimates and search. Hover, focus or tap the question mark by a setup control for its definition.
+The [main view](https://motorsports-sim.pages.dev/) follows the selected car across the estimated track width. Use **Next apex** to pause at a clipping point. The Garage uses the same racing line. The [model notes](docs/engine.md#racing-line-and-main-camera) explain the width estimates and search. Hover, focus or tap the question mark by a setup control for its definition.

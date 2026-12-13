@@ -62,7 +62,7 @@ function car(ctx,c,accent,steer){
   ctx.restore();
 }
 
-export function follower(t,onSelect,onApex){
+export function follower(t,onApex){
   const canvas=$('overhead'),ctx=canvas.getContext('2d');
   const {n,X,Y,ds,right,left,normals}=t;
   const nx=normals.map(v=>v[0]),ny=normals.map(v=>v[1]);
@@ -89,15 +89,9 @@ export function follower(t,onSelect,onApex){
   let result,c,marks=[],lap=0,accent;
   function refresh(r,config){
     result=r;c=config;
-    const fast=!!t.paths;
-    $('fast').setAttribute('aria-pressed',fast);
-    $('reference').setAttribute('aria-pressed',!fast);
-    $('gain').textContent=fast?'−'+Math.max(0,r.centerSeconds-r.seconds).toFixed(2)+' s':'';
     marks=apexes(t,r.offset);
     $('apex').hidden=!marks.length;
   }
-  $('fast').onclick=()=>onSelect(true);
-  $('reference').onclick=()=>onSelect(false);
   $('apex').onclick=()=>{
     const next=marks.find(m=>m.index>lap*n+.1)||marks[0];
     if(next)onApex(next.index/n);
@@ -112,9 +106,6 @@ export function follower(t,onSelect,onApex){
       canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
     }
     const u=lap*n,offset=result.offset;
-    const width=sample(left,u)+sample(right,u), shift=sample(offset,u);
-    $('roadWidth').textContent=t.assumedWidth?'Assumed 12 m':'Est. width '+width.toFixed(1)+' m';
-    $('lateral').textContent=Math.abs(shift)<.05?'On center':Math.abs(shift).toFixed(1)+' m '+(shift>0?'right':'left');
     const scale=Math.min(w/21,h/11.5);
     function interpolate(a,v){
       const i=Math.floor(v),r=v-i;
@@ -144,11 +135,9 @@ export function follower(t,onSelect,onApex){
       for(let j=start*steps;j<=end*steps;j++)p.lineTo(...fn(j/steps));
       return p;
     };
-    function stroke(p,color,size,dash){
+    function stroke(p,color,size){
       ctx.strokeStyle=color;ctx.lineWidth=size;
-      if(dash)ctx.setLineDash(dash);
       ctx.stroke(p);
-      if(dash)ctx.setLineDash([]);
     }
     const pavement=line(edge(-1,0));
     const far=edge(1,0);
@@ -227,8 +216,6 @@ export function follower(t,onSelect,onApex){
       ctx.restore();
     }
     ctx.restore();
-    ctx.lineDashOffset=from*ds;
-    stroke(line(center),'#f6f5ea96',.082,[1.6,1.6]);
     accent=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
     stroke(pathLine,'#101c2b9e',.36);stroke(pathLine,accent,.19);
     const mark=marks.find(m=>Math.abs(m.index-u)*ds<.55*h/scale);

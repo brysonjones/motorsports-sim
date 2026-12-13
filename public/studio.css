@@ -166,20 +166,13 @@ h2 {font-size:clamp(24px,2.1vw,44px)}
 .design #follow {display:none}
 body:not(.design) main {grid-template-columns:minmax(0,1fr) clamp(320px,31vw,590px);gap:3vw}
 body:not(.design) .poster {width:min(100%,calc((100svh - 224px)*2.1))}
-#follow {display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:10px;align-self:stretch;justify-self:stretch;padding:16px 0 18px 2.5vw;border-left:1px solid var(--line)}
-.lineTitle,#position,#routes {display:flex;align-items:center;justify-content:space-between;gap:8px}
+#follow {display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;align-self:stretch;justify-self:stretch;padding:16px 0 18px 2.5vw;border-left:1px solid var(--line)}
+.lineTitle {display:flex;align-items:center;justify-content:space-between;gap:8px}
 .lineTitle h2 {margin:0;font-size:clamp(22px,2vw,36px)}
 #apex {font-size:12px;min-height:34px;text-decoration:underline;text-underline-offset:4px}
 #camera {position:relative;overflow:hidden}
 #overhead {position:absolute;inset:0;width:100%;height:100%}
 #apexLabel {position:absolute;background:#15223b;color:#fffdf2;padding:3px 7px;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
-#position {font-size:clamp(11px,1vw,16px)}
-#routes {gap:0;border:1px solid var(--ink)}
-#routes button {flex:1;min-height:38px;font-size:clamp(11px,.94vw,15px);gap:.6em}
-#routes button:first-child {flex:1.45}
-#routes button[aria-pressed=true] {background:var(--ink);color:var(--paper)}
-#routes button:hover {text-decoration:underline;text-underline-offset:4px}
-#routes button:focus-visible {outline-color:var(--ink)}
 @media(min-width:901px) and (min-aspect-ratio:1/1) {
   body:not(.design) .venue {top:-9%;left:2%}
   body:not(.design) h1 {font-size:10cqw}
@@ -194,7 +187,7 @@ body:not(.design) .poster {width:min(100%,calc((100svh - 224px)*2.1))}
   body:not(.design) .poster {width:min(100%,calc((100svh - 165px)*2))}
   #follow {padding-block:4px;gap:4px}
   .lineTitle h2 {font-size:18px}
-  #routes button,#apex {min-height:28px}
+  #apex {min-height:28px}
 }
 @media(orientation:portrait) {
   body:not(.design) main {grid-template-columns:minmax(0,1fr);grid-template-rows:40% minmax(0,1fr);gap:0;overflow:visible}
@@ -205,7 +198,6 @@ body:not(.design) .poster {width:min(100%,calc((100svh - 224px)*2.1))}
   body:not(.design) .facts {font-size:clamp(7px,2.25cqw,12px);gap:.6em}
   body:not(.design) #landmark {width:30%;bottom:0}
   #follow {padding:6px 0 0;gap:6px;border:0;border-top:1px solid var(--line)}
-  #routes button {min-height:34px}
   .lineTitle h2 {font-size:21px}
   #apex {min-height:30px}
   body:not(.design) {min-height:660px}

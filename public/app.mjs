@@ -103,7 +103,7 @@ function run(calendar,widths) {
   const event=calendar.find(e=>e.slug===url.searchParams.get('track'))||calendar[3];
   const suzuka=event.slug==='suzuka',meters=event.length,km=(meters/1000).toFixed(3);
   const points=mapPoints(event);
-  const {route,paths}=trackFor(event,widths,url.searchParams.get('line')!=='center');
+  const {route}=trackFor(event,widths,url.searchParams.get('line')!=='center');
   const draw = drawCircuit($('track'),points,suzuka,route.startIndex/route.n);
   for(const e of calendar)$('venueMenu').add(new Option(String(e.round).padStart(2,'0')+' · '+e.name,e.slug));
   $('venueMenu').value=event.slug;
@@ -127,17 +127,7 @@ function run(calendar,widths) {
   let lap=0, playing=false, previous=null, frame;
   const pace=pacePanel(event);
   const overlay=comparison(route,points,seek,render);
-  const closeup=follower(route,fast=>{
-    if(fast===!!route.paths)return;
-    config=studio.resetModel();
-    route.paths=fast?paths:null;
-    if(location.protocol!=='file:'){
-      const u=new URL(location.href);
-      if(fast)u.searchParams.delete('line');else u.searchParams.set('line','center');
-      history.replaceState(null,'',u);
-    }
-    solve();
-  },u=>{play(false);seek(u)});
+  const closeup=follower(route,u=>{play(false);seek(u)});
   const store=bookFor(event.slug);
   const mapMode=url.searchParams.get('aero');
   if(['map','basic'].includes(mapMode)&&store.book.base.mapped!==Number(mapMode==='map')){
